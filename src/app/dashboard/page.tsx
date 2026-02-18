@@ -1,0 +1,84 @@
+import { getSession } from '@/lib/auth';
+import { redirect } from 'next/navigation';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import Link from 'next/link';
+import { ArrowRight, Briefcase, Building } from 'lucide-react';
+
+export default async function DashboardPage() {
+  const session = await getSession();
+  if (!session) {
+    redirect('/login');
+  }
+
+  const { user } = session;
+
+  return (
+    <div className="space-y-6">
+      <h1 className="font-headline text-3xl font-bold tracking-tight">Welcome, {user.name.split(' ')[0]}!</h1>
+      
+      {user.role === 'student' && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Ready to find your dream internship?</CardTitle>
+            <CardDescription>
+              Your next career move is just a click away. Browse hundreds of opportunities from top companies.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Button asChild className="group">
+              <Link href="/dashboard/internships">
+                Browse Internships
+                <Briefcase className="ml-2 h-4 w-4"/>
+              </Link>
+            </Button>
+          </CardContent>
+        </Card>
+      )}
+
+      {user.role === 'company' && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Find the perfect talent for your team.</CardTitle>
+            <CardDescription>
+              Manage your company profile, post new internships, and review applications from top students.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-col sm:flex-row gap-4">
+             <Button asChild className="group">
+              <Link href="/dashboard/internships/new">
+                Post an Internship
+                <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform" />
+              </Link>
+            </Button>
+            <Button asChild variant="secondary">
+              <Link href="/dashboard/profile">
+                Manage Company Profile
+                 <Building className="ml-2 h-4 w-4"/>
+              </Link>
+            </Button>
+          </CardContent>
+        </Card>
+      )}
+
+       {user.role === 'admin' && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Admin Dashboard</CardTitle>
+            <CardDescription>
+              You have administrative privileges. You can manage users, oversee internship postings, and view platform analytics.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Button asChild>
+              <Link href="/dashboard/admin">
+                Go to Admin Panel
+              </Link>
+            </Button>
+          </CardContent>
+        </Card>
+      )}
+
+    </div>
+  );
+}

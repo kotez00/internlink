@@ -1,3 +1,40 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "hero-students",
+      "description": "A group of diverse students collaborating on a project",
+      "imageUrl": "https://images.unsplash.com/photo-1758525861742-fef623c2ad2d?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw2fHxzdHVkZW50cyUyMGNvbGxhYm9yYXRpbmd8ZW58MHx8fHwxNzcxNDAxODcyfDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "students collaborating"
+    },
+    {
+      "id": "logo-tech-innovators",
+      "description": "Logo for Tech Innovators Inc.",
+      "imageUrl": "https://images.unsplash.com/photo-1662057168154-89300791ad6e?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw3fHx0ZWNoJTIwbG9nb3xlbnwwfHx8fDE3NzE0NDI2MTN8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "tech logo"
+    },
+    {
+      "id": "logo-green-solutions",
+      "description": "Logo for Green Solutions",
+      "imageUrl": "https://images.unsplash.com/photo-1734532463032-111d471daed2?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwyfHxlY28lMjBsb2dvfGVufDB8fHx8MTc3MTQ0MjYxM3ww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "eco logo"
+    },
+    {
+      "id": "logo-health-dynamics",
+      "description": "Logo for Health Dynamics",
+      "imageUrl": "https://images.unsplash.com/photo-1768407683930-7cdf3cad33c3?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw5fHxoZWFsdGglMjBsb2dvfGVufDB8fHx8MTc3MTQ0MjYxM3ww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "health logo"
+    },
+    {
+      "id": "logo-creative-minds",
+      "description": "Logo for Creative Minds",
+      "imageUrl": "https://images.unsplash.com/photo-1720293049481-c0299876d90f?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxjcmVhdGl2ZSUyMGxvZ298ZW58MHx8fHwxNzcxNDQyNjE0fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "creative logo"
+    },
+    {
+      "id": "logo-quantum-computing",
+      "description": "Logo for Quantum Computing Inc.",
+      "imageUrl": "https://picsum.photos/seed/6/200/200",
+      "imageHint": "quantum logo"
+    }
+  ]
 }
