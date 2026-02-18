@@ -1,8 +1,12 @@
+'use client';
+
 import Link from 'next/link';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Logo } from '@/components/logo';
-import { ArrowRight, Building, GraduationCap } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { ArrowRight, Building, GraduationCap, Loader2 } from 'lucide-react';
+import { useUser } from '@/firebase';
+import { redirect } from 'next/navigation';
+import { useEffect } from 'react';
 
 const RoleCard = ({ href, icon, title, description }: { href: string, icon: React.ReactNode, title: string, description: string }) => (
     <Link href={href} className="block group">
@@ -25,6 +29,22 @@ const RoleCard = ({ href, icon, title, description }: { href: string, icon: Reac
 
 
 export default function SignupRolePage() {
+  const { user, isUserLoading } = useUser();
+
+  useEffect(() => {
+    if (!isUserLoading && user) {
+      redirect('/dashboard');
+    }
+  }, [user, isUserLoading]);
+
+  if (isUserLoading || user) {
+    return (
+      <div className="flex h-screen w-full items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin" />
+      </div>
+    );
+  }
+
   return (
     <div className="flex min-h-screen flex-col items-center justify-center p-4 bg-background">
       <div className="w-full max-w-lg space-y-8">
