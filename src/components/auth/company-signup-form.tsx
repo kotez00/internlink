@@ -84,9 +84,9 @@ export function CompanySignupForm() {
 
       toast({
         title: 'Account Created',
-        description: `Welcome, ${values.companyName}!`,
+        description: `Welcome, ${values.companyName}! Please complete your profile.`,
       });
-      router.push('/dashboard');
+      router.push('/dashboard/profile');
 
     } catch (error: any) {
       toast({

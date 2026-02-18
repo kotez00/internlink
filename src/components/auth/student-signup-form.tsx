@@ -88,9 +88,9 @@ export function StudentSignupForm() {
 
       toast({
         title: 'Account Created',
-        description: 'Welcome to InternLink!',
+        description: 'Welcome to InternLink! Please complete your profile.',
       });
-      router.push('/dashboard');
+      router.push('/dashboard/profile');
 
     } catch (error: any) {
       toast({
