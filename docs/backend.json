@@ -1,0 +1,771 @@
+{
+  "entities": {
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
+      "type": "object",
+      "description": "Represents a user account in the InternLink platform, serving as the base for different user types (Student, Company, or Admin).",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the User entity."
+        },
+        "email": {
+          "type": "string",
+          "description": "The email address of the user, used for authentication and contact.",
+          "format": "email"
+        },
+        "userType": {
+          "type": "string",
+          "description": "The type of user (Student, Company, or Admin).",
+          "items": {
+            "type": "string"
+          }
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the user account was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the user account was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "email",
+        "userType",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StudentProfile": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "StudentProfile",
+      "type": "object",
+      "description": "Stores detailed profile information for a student user, including personal details and professional aspirations.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the StudentProfile entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to the associated User account. (Relationship: User 1:1 StudentProfile)"
+        },
+        "firstName": {
+          "type": "string",
+          "description": "The first name of the student."
+        },
+        "lastName": {
+          "type": "string",
+          "description": "The last name of the student."
+        },
+        "headline": {
+          "type": "string",
+          "description": "A short professional headline or tagline for the student's profile."
+        },
+        "summary": {
+          "type": "string",
+          "description": "A detailed summary or 'about me' section highlighting the student's skills and career goals."
+        },
+        "portfolioUrl": {
+          "type": "string",
+          "description": "URL to the student's online portfolio.",
+          "format": "uri"
+        },
+        "resumeUrl": {
+          "type": "string",
+          "description": "URL to the student's primary resume document.",
+          "format": "uri"
+        },
+        "profileImageUrl": {
+          "type": "string",
+          "description": "URL to the student's profile image.",
+          "format": "uri"
+        },
+        "location": {
+          "type": "string",
+          "description": "The geographical location of the student (e.g., city, state, country)."
+        },
+        "contactNumber": {
+          "type": "string",
+          "description": "A contact phone number for the student."
+        },
+        "linkedinProfileUrl": {
+          "type": "string",
+          "description": "URL to the student's LinkedIn profile.",
+          "format": "uri"
+        },
+        "githubProfileUrl": {
+          "type": "string",
+          "description": "URL to the student's GitHub profile.",
+          "format": "uri"
+        },
+        "skillIds": {
+          "type": "array",
+          "description": "References to Skill entities that the student possesses. (Relationship: StudentProfile N:N Skill)",
+          "items": {
+            "type": "string"
+          }
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the student profile was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the student profile was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "firstName",
+        "lastName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Education": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Education",
+      "type": "object",
+      "description": "Records a student's educational background, including degrees and institutions.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Education entity."
+        },
+        "studentProfileId": {
+          "type": "string",
+          "description": "Reference to the associated StudentProfile. (Relationship: StudentProfile 1:N Education)"
+        },
+        "institutionName": {
+          "type": "string",
+          "description": "The name of the educational institution attended."
+        },
+        "degree": {
+          "type": "string",
+          "description": "The degree obtained (e.g., 'Bachelor of Science', 'Master of Arts')."
+        },
+        "fieldOfStudy": {
+          "type": "string",
+          "description": "The main field of study (e.g., 'Computer Science', 'Business Administration')."
+        },
+        "startDate": {
+          "type": "string",
+          "description": "The start date of the education.",
+          "format": "date"
+        },
+        "endDate": {
+          "type": "string",
+          "description": "The end date of the education. Can be null if currently enrolled.",
+          "format": "date"
+        },
+        "description": {
+          "type": "string",
+          "description": "A description of academic achievements, coursework, or extracurricular activities during this education period."
+        },
+        "gpa": {
+          "type": "number",
+          "description": "The Grade Point Average (GPA) achieved, if applicable."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the education record was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the education record was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "studentProfileId",
+        "institutionName",
+        "degree",
+        "fieldOfStudy",
+        "startDate",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Experience": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Experience",
+      "type": "object",
+      "description": "Records a student's professional work or volunteer experience.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Experience entity."
+        },
+        "studentProfileId": {
+          "type": "string",
+          "description": "Reference to the associated StudentProfile. (Relationship: StudentProfile 1:N Experience)"
+        },
+        "title": {
+          "type": "string",
+          "description": "The job title or role held (e.g., 'Software Intern', 'Marketing Assistant')."
+        },
+        "companyName": {
+          "type": "string",
+          "description": "The name of the company or organization where the experience was gained."
+        },
+        "location": {
+          "type": "string",
+          "description": "The geographical location where the experience took place."
+        },
+        "startDate": {
+          "type": "string",
+          "description": "The start date of the experience.",
+          "format": "date"
+        },
+        "endDate": {
+          "type": "string",
+          "description": "The end date of the experience. Can be null if currently employed.",
+          "format": "date"
+        },
+        "description": {
+          "type": "string",
+          "description": "A detailed description of responsibilities, projects, and achievements in this role."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the experience record was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the experience record was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "studentProfileId",
+        "title",
+        "companyName",
+        "startDate",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Skill": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Skill",
+      "type": "object",
+      "description": "Defines a specific skill that can be possessed by students or required for internship postings.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Skill entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the skill (e.g., 'Python Programming', 'Project Management', 'UI/UX Design')."
+        },
+        "description": {
+          "type": "string",
+          "description": "A brief description explaining the skill."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the skill was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the skill was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CompanyProfile": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "CompanyProfile",
+      "type": "object",
+      "description": "Stores detailed profile information for a company user, including company details and internship program overview.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the CompanyProfile entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to the associated User account. (Relationship: User 1:1 CompanyProfile)"
+        },
+        "companyName": {
+          "type": "string",
+          "description": "The official registered name of the company."
+        },
+        "industry": {
+          "type": "string",
+          "description": "The industry in which the company primarily operates."
+        },
+        "description": {
+          "type": "string",
+          "description": "A detailed description of the company, its mission, values, and offerings."
+        },
+        "websiteUrl": {
+          "type": "string",
+          "description": "The official website URL of the company.",
+          "format": "uri"
+        },
+        "logoUrl": {
+          "type": "string",
+          "description": "URL to the company's official logo image.",
+          "format": "uri"
+        },
+        "headquartersLocation": {
+          "type": "string",
+          "description": "The primary headquarters location of the company (e.g., city, state, country)."
+        },
+        "contactEmail": {
+          "type": "string",
+          "description": "A general contact email address for the company.",
+          "format": "email"
+        },
+        "contactPhone": {
+          "type": "string",
+          "description": "A general contact phone number for the company."
+        },
+        "foundedDate": {
+          "type": "string",
+          "description": "The date when the company was founded.",
+          "format": "date"
+        },
+        "missionStatement": {
+          "type": "string",
+          "description": "A concise statement defining the company's core purpose and values."
+        },
+        "cultureDescription": {
+          "type": "string",
+          "description": "A description of the company's work environment and culture."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the company profile was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the company profile was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "companyName",
+        "industry",
+        "description",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "InternshipPosting": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "InternshipPosting",
+      "type": "object",
+      "description": "Details of an internship opportunity posted by a company, including requirements and application instructions.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the InternshipPosting entity."
+        },
+        "companyProfileId": {
+          "type": "string",
+          "description": "Reference to the CompanyProfile that posted this internship. (Relationship: CompanyProfile 1:N InternshipPosting)"
+        },
+        "title": {
+          "type": "string",
+          "description": "The title of the internship position (e.g., 'Software Engineering Intern', 'Marketing Intern')."
+        },
+        "description": {
+          "type": "string",
+          "description": "A comprehensive description of the internship, including objectives and learning opportunities."
+        },
+        "requirements": {
+          "type": "string",
+          "description": "Specific qualifications, academic standing, and skills required for applicants."
+        },
+        "responsibilities": {
+          "type": "string",
+          "description": "A list of key duties and tasks the intern will be responsible for."
+        },
+        "location": {
+          "type": "string",
+          "description": "The location type and address where the internship will take place (e.g., 'Remote', 'New York, NY', 'Hybrid - San Francisco')."
+        },
+        "compensation": {
+          "type": "string",
+          "description": "Information about the compensation structure (e.g., 'Paid', 'Unpaid', 'Stipend', '$20/hour')."
+        },
+        "duration": {
+          "type": "string",
+          "description": "The expected duration of the internship (e.g., '3 months', 'Summer 2024', 'Part-time')."
+        },
+        "applicationDeadline": {
+          "type": "string",
+          "description": "The final date and time for submitting applications for this internship.",
+          "format": "date-time"
+        },
+        "postedDate": {
+          "type": "string",
+          "description": "The date and time when the internship was officially posted.",
+          "format": "date-time"
+        },
+        "status": {
+          "type": "string",
+          "description": "The current status of the internship posting.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "requiredSkillIds": {
+          "type": "array",
+          "description": "References to Skill entities that are highly desirable or mandatory for this internship. (Relationship: InternshipPosting N:N Skill)",
+          "items": {
+            "type": "string"
+          }
+        },
+        "applicationInstructions": {
+          "type": "string",
+          "description": "Specific instructions for students on how to apply, including required documents or steps."
+        },
+        "vacancies": {
+          "type": "number",
+          "description": "The number of available positions for this internship opportunity."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the internship posting was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the internship posting was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "companyProfileId",
+        "title",
+        "description",
+        "requirements",
+        "location",
+        "applicationDeadline",
+        "postedDate",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "InternshipApplication": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "InternshipApplication",
+      "type": "object",
+      "description": "Records a student's formal application to a specific internship opportunity.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the InternshipApplication entity."
+        },
+        "studentProfileId": {
+          "type": "string",
+          "description": "Reference to the StudentProfile who submitted the application. (Relationship: StudentProfile 1:N InternshipApplication)"
+        },
+        "internshipPostingId": {
+          "type": "string",
+          "description": "Reference to the InternshipPosting for which the student applied. (Relationship: InternshipPosting 1:N InternshipApplication)"
+        },
+        "applicationDate": {
+          "type": "string",
+          "description": "The date and time when the application was submitted.",
+          "format": "date-time"
+        },
+        "status": {
+          "type": "string",
+          "description": "The current status of the internship application (e.g., Pending, Reviewed, Shortlisted, Rejected, Accepted).",
+          "items": {
+            "type": "string"
+          }
+        },
+        "coverLetterText": {
+          "type": "string",
+          "description": "The text content of the cover letter submitted with the application."
+        },
+        "resumeUrl": {
+          "type": "string",
+          "description": "URL to the specific resume document submitted with this application, if different from the student's primary profile resume.",
+          "format": "uri"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the application was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the application was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "studentProfileId",
+        "internshipPostingId",
+        "applicationDate",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MatchScore": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "MatchScore",
+      "type": "object",
+      "description": "Stores the AI-generated match score between a student profile and an internship posting, indicating suitability.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the MatchScore entity."
+        },
+        "studentProfileId": {
+          "type": "string",
+          "description": "Reference to the StudentProfile for which the match score was calculated. (Relationship: StudentProfile 1:N MatchScore)"
+        },
+        "internshipPostingId": {
+          "type": "string",
+          "description": "Reference to the InternshipPosting for which the match score was calculated. (Relationship: InternshipPosting 1:N MatchScore)"
+        },
+        "score": {
+          "type": "number",
+          "description": "The numerical match score generated by the AI tool, typically ranging from 0.0 to 100.0."
+        },
+        "details": {
+          "type": "string",
+          "description": "Detailed textual explanation or justification for the calculated match score from the AI."
+        },
+        "calculatedAt": {
+          "type": "string",
+          "description": "Timestamp when the match score was calculated by the AI.",
+          "format": "date-time"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the match score record was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the match score record was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "studentProfileId",
+        "internshipPostingId",
+        "score",
+        "calculatedAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Base collection for all user accounts in InternLink. Document IDs correspond to Firebase Authentication UIDs. Used for global user information and as a root for user-specific subcollections.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique Firebase Authentication UID of the user."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/studentProfile",
+        "definition": {
+          "entityName": "StudentProfile",
+          "schema": {
+            "$ref": "#/backend/entities/StudentProfile"
+          },
+          "description": "Stores a student's detailed profile information. This is a subcollection for a specific user, with the document ID matching the parent userId. Includes denormalized 'userId' for direct ownership checks.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique Firebase Authentication UID of the student owner."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/studentProfile/education/{educationId}",
+        "definition": {
+          "entityName": "Education",
+          "schema": {
+            "$ref": "#/backend/entities/Education"
+          },
+          "description": "Records educational background for a specific student. Nested under the student's profile. Includes denormalized 'studentProfileId' (which is the userId) for authorization independence.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique Firebase Authentication UID of the student owner."
+            },
+            {
+              "name": "educationId",
+              "description": "The unique identifier for an education record."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/studentProfile/experience/{experienceId}",
+        "definition": {
+          "entityName": "Experience",
+          "schema": {
+            "$ref": "#/backend/entities/Experience"
+          },
+          "description": "Records professional experience for a specific student. Nested under the student's profile. Includes denormalized 'studentProfileId' (which is the userId) for authorization independence.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique Firebase Authentication UID of the student owner."
+            },
+            {
+              "name": "experienceId",
+              "description": "The unique identifier for an experience record."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/companyProfile",
+        "definition": {
+          "entityName": "CompanyProfile",
+          "schema": {
+            "$ref": "#/backend/entities/CompanyProfile"
+          },
+          "description": "Stores a company's detailed profile information. This is a subcollection for a specific user, with the document ID matching the parent userId. Includes denormalized 'userId' for direct ownership checks.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique Firebase Authentication UID of the company owner."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/skills/{skillId}",
+        "definition": {
+          "entityName": "Skill",
+          "schema": {
+            "$ref": "#/backend/entities/Skill"
+          },
+          "description": "Global collection of skills available on the platform. Publicly readable, admin-writable. Supports QAPs for listing.",
+          "params": [
+            {
+              "name": "skillId",
+              "description": "The unique identifier for a skill."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/internship_postings/{internshipPostingId}",
+        "definition": {
+          "entityName": "InternshipPosting",
+          "schema": {
+            "$ref": "#/backend/entities/InternshipPosting"
+          },
+          "description": "Publicly discoverable internship opportunities. Includes denormalized 'companyUserId' for authorization independence, allowing the posting company to manage it and students to browse.",
+          "params": [
+            {
+              "name": "internshipPostingId",
+              "description": "The unique identifier for an internship posting."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/internship_applications/{applicationId}",
+        "definition": {
+          "entityName": "InternshipApplication",
+          "schema": {
+            "$ref": "#/backend/entities/InternshipApplication"
+          },
+          "description": "Records a student's application to an internship. Includes denormalized 'studentUserId' and 'companyUserId' for robust authorization independence for both student and company access.",
+          "params": [
+            {
+              "name": "applicationId",
+              "description": "The unique identifier for an internship application."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/match_scores/{matchScoreId}",
+        "definition": {
+          "entityName": "MatchScore",
+          "schema": {
+            "$ref": "#/backend/entities/MatchScore"
+          },
+          "description": "Stores AI-generated match scores between student profiles and internship postings. Includes denormalized 'studentUserId' and 'companyUserId' for secure, independent access by both parties.",
+          "params": [
+            {
+              "name": "matchScoreId",
+              "description": "The unique identifier for a match score record."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/admin_roles/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "A dedicated collection for storing the UIDs of administrator users. Used for simple existence checks to grant admin privileges, supporting DBAC.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique Firebase Authentication UID of the administrator user."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore structure for InternLink is designed following the core principles of Authorization Independence, Structural Segregation, and consistent Access Modeling. This approach ensures robust security rules, simplifies debugging, and supports efficient querying (QAPs).\n\n**Authorization Independence (Denormalization Strategy):**\n1.  **User Profiles (Student & Company):** For both `StudentProfile` and `CompanyProfile`, the `userId` of the owning `User` is explicitly stored within the profile document. Furthermore, these profiles are stored in subcollections like `/users/{userId}/studentProfile` where the document ID of the profile is directly the `userId`. This makes ownership checks trivial and atomic (e.g., `allow read, write: if request.auth.uid == resource.data.userId;`).\n2.  **Nested User Data (Education, Experience):** `Education` and `Experience` documents are subcollections under a specific student's profile (e.g., `/users/{userId}/studentProfile/education/{educationId}`). Their `studentProfileId` (which is effectively the `userId`) explicitly links them to the student, allowing rules to derive ownership directly from the path and the `studentProfileId` field without needing to `get()` the parent `StudentProfile` document.\n3.  **Internship Postings:** `InternshipPosting` documents are placed in a top-level collection `/internship_postings/{internshipPostingId}` to facilitate broad discovery and listing. To ensure authorization independence for companies managing their postings, the `companyUserId` (the `userId` of the company's owner) is denormalized directly into each `InternshipPosting` document. This allows a company to securely create, update, or delete their specific postings based on `request.auth.uid == resource.data.companyUserId` without needing to `get()` the parent `CompanyProfile`.\n4.  **Internship Applications & Match Scores:** These entities represent interactions between a student and a company. To achieve authorization independence for both parties, `studentUserId` and `companyUserId` are denormalized into every `InternshipApplication` and `MatchScore` document. This allows students to access their own applications/scores (`request.auth.uid == resource.data.studentUserId`) and companies to access applications/scores related to their postings (`request.auth.uid == resource.data.companyUserId`), all without expensive and rules-breaking `get()` operations.\n5.  **Admin Roles:** Administrator privileges are managed via existence checks on a dedicated `/admin_roles/{userId}` collection. This is the simplest and most robust form of role-based access control (DBAC) as it avoids custom claims and `get()` calls.\n\n**QAPs (Queries as Authorization Primitives):**\n1.  **User-Owned Data:** The path-based structure for `/users/{userId}/...` inherently supports QAPs. A user can only query their own data by specifying their `uid` in the path, and rules enforce this by matching `request.auth.uid` to `{userId}` in the path.\n2.  **Global Data (Skills):** The `/skills` collection is publicly readable, supporting QAPs for listing all available skills for students and companies.\n3.  **Internship Postings:** Students can query (`list`) all `PUBLISHED` internship postings. Companies can query (`list`) *only their own* internship postings by filtering on the denormalized `companyUserId` field, ensuring that queries are constrained by ownership for writes and specific public statuses for reads.\n4.  **Internship Applications & Match Scores:** Students can query (`list`) *only their own* applications and match scores by filtering on the denormalized `studentUserId` field. Companies can query (`list`) applications and match scores *for their specific internship postings* by filtering on the denormalized `companyUserId` field. This ensures that `list` operations are secure and return only relevant, authorized data without client-side filtering.\n\n**Structural Segregation:**\n*   Separate collections for `skills`, `internship_postings`, `internship_applications`, and `match_scores` ensure homogeneous security postures. For example, all documents in `/skills` have the same access rules (public read, admin write). \n*   User-specific data is deeply nested under `/users/{userId}`, clearly segregating individual data ownership.\n\nThis design minimizes rule complexity, prevents security vulnerabilities related to hierarchical dependencies, and supports efficient, secure data access patterns essential for a scalable application."
+  }
+}
