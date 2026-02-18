@@ -14,6 +14,7 @@ import {
 import { Logo } from '@/components/logo';
 import { UserNav } from '../layout/user-nav';
 import { User } from '@/lib/types';
+import Link from 'next/link';
 import {
   Briefcase,
   Building,
@@ -67,13 +68,14 @@ export function SidebarNav({ user }: SidebarNavProps) {
           {navItems.map((item) => (
             <SidebarMenuItem key={item.name}>
               <SidebarMenuButton
-                href={item.href}
                 asChild
                 isActive={pathname === item.href}
                 tooltip={item.name}
               >
-                <item.icon />
-                <span>{item.name}</span>
+                <Link href={item.href}>
+                  <item.icon />
+                  <span>{item.name}</span>
+                </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
           ))}
