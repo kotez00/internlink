@@ -17,7 +17,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth, useFirestore } from '@/firebase';
-import { signInWithEmailAndPassword } from 'firebase/auth';
+import { signInWithEmailAndPassword, signOut } from 'firebase/auth';
 import { doc, getDoc } from 'firebase/firestore';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Logo } from '@/components/logo';
@@ -62,7 +62,15 @@ export function LoginForm() {
       const userDoc = await getDoc(userDocRef);
 
       if (!userDoc.exists()) {
-        throw new Error("User profile not found.");
+        // The user is authenticated but has no profile document in Firestore.
+        // This is an inconsistent state, so we'll sign them out and ask them to sign up again.
+        await signOut(auth);
+        toast({
+            variant: 'destructive',
+            title: 'Profile Not Found',
+            description: 'Your user profile is missing. Please sign up again to create it.',
+        });
+        return; // Stop execution to prevent redirection
       }
       const userProfile = userDoc.data() as User;
       
