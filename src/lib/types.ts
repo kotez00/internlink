@@ -89,9 +89,10 @@ export type InternshipPosting = {
   updatedAt: string;
 };
 
-export type Application = {
+export type InternshipApplication = {
   id: string;
-  studentProfileId: string;
+  studentUserId: string;
+  companyUserId: string;
   internshipPostingId: string;
   applicationDate: string;
   status: 'submitted' | 'reviewed' | 'shortlisted' | 'rejected' | 'accepted';

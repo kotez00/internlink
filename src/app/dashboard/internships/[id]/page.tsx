@@ -1,19 +1,24 @@
 'use client';
 
-import { useFirebase, useDoc, useMemoFirebase } from '@/firebase';
+import { useFirebase, useDoc, useMemoFirebase, useCollection } from '@/firebase';
 import { redirect, notFound, useParams } from 'next/navigation';
-import { InternshipPosting, CompanyProfile, User as AppUser } from '@/lib/types';
+import { InternshipPosting, CompanyProfile, User as AppUser, InternshipApplication } from '@/lib/types';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { MapPin, Briefcase, Clock, DollarSign, Building, Globe, Loader2 } from 'lucide-react';
+import { MapPin, Briefcase, Clock, Building, Globe, Loader2 } from 'lucide-react';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { SmartMatchCard } from '@/components/dashboard/smart-match-card';
-import { doc } from 'firebase/firestore';
+import { collection, doc, query, where } from 'firebase/firestore';
+import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { useToast } from '@/hooks/use-toast';
+import React, { useState } from 'react';
 
 export default function InternshipDetailPage() {
   const params = useParams();
   const { user, firestore, isUserLoading } = useFirebase();
+  const { toast } = useToast();
+  const [isApplying, setIsApplying] = useState(false);
 
   const internshipId = params.id as string;
   
@@ -32,7 +37,54 @@ export default function InternshipDetailPage() {
   );
   const { data: company, isLoading: isCompanyLoading } = useDoc<CompanyProfile>(companyProfileRef);
 
-  if (isUserLoading || isInternshipLoading || isCompanyLoading || isProfileLoading) {
+  const applicationsCollectionRef = useMemoFirebase(() => collection(firestore, 'internship_applications'), [firestore]);
+  const existingApplicationQuery = useMemoFirebase(() => {
+      if (!user || !internshipId) return null;
+      return query(
+          applicationsCollectionRef,
+          where('studentUserId', '==', user.uid),
+          where('internshipPostingId', '==', internshipId)
+      );
+  }, [applicationsCollectionRef, user, internshipId]);
+  const { data: existingApplications, isLoading: isLoadingApplications } = useCollection<InternshipApplication>(existingApplicationQuery);
+
+  const hasApplied = existingApplications && existingApplications.length > 0;
+
+  const handleApply = () => {
+    if (!user || !internship) return;
+    setIsApplying(true);
+
+    const applicationPayload = {
+      studentUserId: user.uid,
+      internshipPostingId: internship.id,
+      companyUserId: internship.companyProfileId,
+      applicationDate: new Date().toISOString(),
+      status: 'submitted' as const,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+    
+    addDocumentNonBlocking(collection(firestore, 'internship_applications'), applicationPayload)
+      .then(() => {
+        toast({
+            title: 'Application Sent!',
+            description: `Your application for ${internship.title} has been submitted.`,
+        });
+      })
+      .catch(() => {
+         toast({
+            variant: 'destructive',
+            title: 'Application Failed',
+            description: 'There was an error submitting your application. Please try again.',
+        });
+      })
+      .finally(() => {
+        setIsApplying(false);
+      });
+  };
+
+
+  if (isUserLoading || isInternshipLoading || isCompanyLoading || isProfileLoading || isLoadingApplications) {
     return (
       <div className="flex h-full items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin" />
@@ -50,6 +102,8 @@ export default function InternshipDetailPage() {
     notFound();
     return null;
   }
+
+  const isCompanyOwner = userProfile?.role === 'company' && user.uid === internship.companyProfileId;
 
   return (
     <div className="grid md:grid-cols-3 gap-8">
@@ -114,10 +168,18 @@ export default function InternshipDetailPage() {
         )}
 
         {userProfile?.role === 'student' && <SmartMatchCard internshipId={internship.id} />}
-
-        <Button size="lg" className="w-full">
-            {userProfile?.role === 'student' ? 'Apply Now' : 'Edit Internship'}
-        </Button>
+        
+        {userProfile?.role === 'student' && (
+           <Button size="lg" className="w-full" onClick={handleApply} disabled={isApplying || hasApplied}>
+              {isApplying ? 'Submitting...' : (hasApplied ? 'Applied' : 'Apply Now')}
+          </Button>
+        )}
+        
+        {isCompanyOwner && (
+            <Button size="lg" className="w-full">
+                Edit Internship
+            </Button>
+        )}
       </div>
     </div>
   );
