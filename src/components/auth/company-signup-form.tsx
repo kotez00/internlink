@@ -16,9 +16,9 @@ import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { useAuth, useFirestore, setDocumentNonBlocking } from '@/firebase';
+import { useAuth, useFirestore } from '@/firebase';
 import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
-import { doc } from 'firebase/firestore';
+import { doc, setDoc } from 'firebase/firestore';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Logo } from '@/components/logo';
 
@@ -70,17 +70,17 @@ export function CompanySignupForm() {
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
       };
-      setDocumentNonBlocking(userDocRef, userDocPayload, {});
+      await setDoc(userDocRef, userDocPayload);
 
       const companyProfileRef = doc(firestore, 'users', user.uid, 'companyProfile', user.uid);
-      setDocumentNonBlocking(companyProfileRef, {
+      await setDoc(companyProfileRef, {
         userId: user.uid,
         companyName: values.companyName,
         industry: '', // Can be filled out in profile page
         description: '', // Can be filled out in profile page
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
-      }, {});
+      });
 
       toast({
         title: 'Account Created',

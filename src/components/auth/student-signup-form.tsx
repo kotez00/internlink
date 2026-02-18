@@ -16,9 +16,9 @@ import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { useAuth, useFirestore, setDocumentNonBlocking } from '@/firebase';
+import { useAuth, useFirestore } from '@/firebase';
 import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
-import { doc } from 'firebase/firestore';
+import { doc, setDoc } from 'firebase/firestore';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Logo } from '@/components/logo';
 
@@ -72,10 +72,10 @@ export function StudentSignupForm() {
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
       };
-      setDocumentNonBlocking(userDocRef, userDocPayload, {});
+      await setDoc(userDocRef, userDocPayload);
 
       const studentProfileRef = doc(firestore, 'users', user.uid, 'studentProfile', user.uid);
-      setDocumentNonBlocking(studentProfileRef, {
+      await setDoc(studentProfileRef, {
         userId: user.uid,
         firstName: values.firstName,
         lastName: values.lastName,
@@ -84,7 +84,7 @@ export function StudentSignupForm() {
         education: [],
         skills: [],
         experience: [],
-      }, {});
+      });
 
       toast({
         title: 'Account Created',
