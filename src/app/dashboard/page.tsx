@@ -1,23 +1,33 @@
-import { getSession } from '@/lib/auth';
+'use client';
+import { useFirebase, useDoc, useMemoFirebase } from '@/firebase';
 import { redirect } from 'next/navigation';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
-import { ArrowRight, Briefcase, Building } from 'lucide-react';
+import { ArrowRight, Briefcase, Building, Loader2 } from 'lucide-react';
+import { doc } from 'firebase/firestore';
+import { User as AppUser } from '@/lib/types';
 
-export default async function DashboardPage() {
-  const session = await getSession();
-  if (!session) {
-    redirect('/login');
+export default function DashboardPage() {
+  const { user, firestore, isUserLoading } = useFirebase();
+
+  const userProfileRef = useMemoFirebase(() => (user ? doc(firestore, 'users', user.uid) : null), [user, firestore]);
+  const { data: userProfile, isLoading: isProfileLoading } = useDoc<AppUser>(userProfileRef);
+  
+  if (isUserLoading || isProfileLoading) {
+    return <div className="flex h-full items-center justify-center"><Loader2 className="animate-spin" /></div>;
   }
-
-  const { user } = session;
+  
+  if (!user || !userProfile) {
+    redirect('/login');
+    return null;
+  }
 
   return (
     <div className="space-y-6">
-      <h1 className="font-headline text-3xl font-bold tracking-tight">Welcome, {user.name.split(' ')[0]}!</h1>
+      <h1 className="font-headline text-3xl font-bold tracking-tight">Welcome, {userProfile.name.split(' ')[0]}!</h1>
       
-      {user.role === 'student' && (
+      {userProfile.role === 'student' && (
         <Card>
           <CardHeader>
             <CardTitle>Ready to find your dream internship?</CardTitle>
@@ -36,7 +46,7 @@ export default async function DashboardPage() {
         </Card>
       )}
 
-      {user.role === 'company' && (
+      {userProfile.role === 'company' && (
         <Card>
           <CardHeader>
             <CardTitle>Find the perfect talent for your team.</CardTitle>
@@ -61,7 +71,7 @@ export default async function DashboardPage() {
         </Card>
       )}
 
-       {user.role === 'admin' && (
+       {userProfile.role === 'admin' && (
         <Card>
           <CardHeader>
             <CardTitle>Admin Dashboard</CardTitle>

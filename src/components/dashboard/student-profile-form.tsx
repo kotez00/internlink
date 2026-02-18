@@ -20,19 +20,27 @@ import { StudentProfile } from '@/lib/types';
 import { PlusCircle, Trash2, X } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useState } from 'react';
+import { useFirebase, setDocumentNonBlocking } from '@/firebase';
+import { doc } from 'firebase/firestore';
 
 const profileSchema = z.object({
+  firstName: z.string().min(1, 'First name is required'),
+  lastName: z.string().min(1, 'Last name is required'),
+  headline: z.string().optional(),
+  summary: z.string().optional(),
   education: z.array(z.object({
-    institution: z.string().min(1, "Required"),
+    institutionName: z.string().min(1, "Required"),
     degree: z.string().min(1, "Required"),
     fieldOfStudy: z.string().min(1, "Required"),
-    graduationYear: z.coerce.number().min(1900).max(2100),
+    startDate: z.string().min(1, "Required"),
+    endDate: z.string().optional(),
   })),
   skills: z.array(z.string()),
   experience: z.array(z.object({
     title: z.string().min(1, "Required"),
-    company: z.string().min(1, "Required"),
-    duration: z.string().min(1, "Required"),
+    companyName: z.string().min(1, "Required"),
+    startDate: z.string().min(1, "Required"),
+    endDate: z.string().optional(),
     description: z.string().min(1, "Required"),
   })),
 });
@@ -40,20 +48,27 @@ const profileSchema = z.object({
 export function StudentProfileForm({ profile }: { profile: StudentProfile }) {
   const { toast } = useToast();
   const [skillInput, setSkillInput] = useState('');
+  const { firestore, user } = useFirebase();
   
   const form = useForm<z.infer<typeof profileSchema>>({
     resolver: zodResolver(profileSchema),
-    defaultValues: profile,
+    defaultValues: {
+      firstName: profile.firstName || '',
+      lastName: profile.lastName || '',
+      headline: profile.headline || '',
+      summary: profile.summary || '',
+      education: profile.education || [],
+      skills: profile.skills || [],
+      experience: profile.experience || [],
+    },
   });
 
   const { fields: educationFields, append: appendEducation, remove: removeEducation } = useFieldArray({
-    control: form.control,
-    name: "education",
+    control: form.control, name: "education",
   });
 
   const { fields: experienceFields, append: appendExperience, remove: removeExperience } = useFieldArray({
-    control: form.control,
-    name: "experience",
+    control: form.control, name: "experience",
   });
   
   const skills = form.watch('skills');
@@ -69,9 +84,15 @@ export function StudentProfileForm({ profile }: { profile: StudentProfile }) {
     form.setValue('skills', skills.filter(skill => skill !== skillToRemove));
   };
 
-
   function onSubmit(values: z.infer<typeof profileSchema>) {
-    console.log(values);
+    if (!user) return;
+
+    const profileRef = doc(firestore, 'users', user.uid, 'studentProfile', user.uid);
+    setDocumentNonBlocking(profileRef, {
+      ...values,
+      updatedAt: new Date().toISOString(),
+    }, { merge: true });
+
     toast({
       title: 'Profile Updated',
       description: 'Your profile has been saved successfully.',
@@ -83,15 +104,37 @@ export function StudentProfileForm({ profile }: { profile: StudentProfile }) {
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
         <Card>
           <CardHeader>
+            <CardTitle className="font-headline">Personal Information</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+             <div className="grid grid-cols-2 gap-4">
+                <FormField control={form.control} name="firstName" render={({ field }) => (
+                    <FormItem><FormLabel>First Name</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                )} />
+                <FormField control={form.control} name="lastName" render={({ field }) => (
+                    <FormItem><FormLabel>Last Name</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                )} />
+            </div>
+            <FormField control={form.control} name="headline" render={({ field }) => (
+                <FormItem><FormLabel>Headline</FormLabel><FormControl><Input placeholder="e.g. Aspiring Software Engineer" {...field} /></FormControl><FormMessage /></FormItem>
+            )} />
+            <FormField control={form.control} name="summary" render={({ field }) => (
+                <FormItem><FormLabel>Summary</FormLabel><FormControl><Textarea placeholder="Tell us about yourself" {...field} /></FormControl><FormMessage /></FormItem>
+            )} />
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
             <CardTitle className="font-headline">Education</CardTitle>
           </CardHeader>
           <CardContent>
             <Accordion type="multiple" className="w-full">
               {educationFields.map((field, index) => (
                 <AccordionItem value={`item-${index}`} key={field.id}>
-                  <AccordionTrigger>{form.watch(`education.${index}.institution`) || 'New Entry'}</AccordionTrigger>
-                  <AccordionContent className="space-y-4">
-                    <FormField control={form.control} name={`education.${index}.institution`} render={({ field }) => (
+                  <AccordionTrigger>{form.watch(`education.${index}.institutionName`) || 'New Entry'}</AccordionTrigger>
+                  <AccordionContent className="space-y-4 pt-4">
+                    <FormField control={form.control} name={`education.${index}.institutionName`} render={({ field }) => (
                       <FormItem><FormLabel>Institution</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
                     )} />
                     <div className="grid grid-cols-2 gap-4">
@@ -102,9 +145,14 @@ export function StudentProfileForm({ profile }: { profile: StudentProfile }) {
                         <FormItem><FormLabel>Field of Study</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
                       )} />
                     </div>
-                    <FormField control={form.control} name={`education.${index}.graduationYear`} render={({ field }) => (
-                      <FormItem><FormLabel>Graduation Year</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>
-                    )} />
+                     <div className="grid grid-cols-2 gap-4">
+                        <FormField control={form.control} name={`education.${index}.startDate`} render={({ field }) => (
+                          <FormItem><FormLabel>Start Date</FormLabel><FormControl><Input type="date" {...field} /></FormControl><FormMessage /></FormItem>
+                        )} />
+                        <FormField control={form.control} name={`education.${index}.endDate`} render={({ field }) => (
+                          <FormItem><FormLabel>End Date (Optional)</FormLabel><FormControl><Input type="date" {...field} /></FormControl><FormMessage /></FormItem>
+                        )} />
+                    </div>
                     <Button type="button" variant="destructive" size="sm" onClick={() => removeEducation(index)}>
                       <Trash2 className="mr-2 h-4 w-4" /> Remove
                     </Button>
@@ -112,7 +160,7 @@ export function StudentProfileForm({ profile }: { profile: StudentProfile }) {
                 </AccordionItem>
               ))}
             </Accordion>
-            <Button type="button" variant="outline" size="sm" className="mt-4" onClick={() => appendEducation({ institution: '', degree: '', fieldOfStudy: '', graduationYear: new Date().getFullYear() })}>
+            <Button type="button" variant="outline" size="sm" className="mt-4" onClick={() => appendEducation({ institutionName: '', degree: '', fieldOfStudy: '', startDate: '' })}>
               <PlusCircle className="mr-2 h-4 w-4" /> Add Education
             </Button>
           </CardContent>
@@ -149,16 +197,19 @@ export function StudentProfileForm({ profile }: { profile: StudentProfile }) {
               {experienceFields.map((field, index) => (
                 <AccordionItem value={`item-${index}`} key={field.id}>
                   <AccordionTrigger>{form.watch(`experience.${index}.title`) || 'New Entry'}</AccordionTrigger>
-                  <AccordionContent className="space-y-4">
+                  <AccordionContent className="space-y-4 pt-4">
                     <FormField control={form.control} name={`experience.${index}.title`} render={({ field }) => (
                       <FormItem><FormLabel>Job Title</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
                     )} />
-                     <div className="grid grid-cols-2 gap-4">
-                      <FormField control={form.control} name={`experience.${index}.company`} render={({ field }) => (
+                     <FormField control={form.control} name={`experience.${index}.companyName`} render={({ field }) => (
                         <FormItem><FormLabel>Company</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
                       )} />
-                      <FormField control={form.control} name={`experience.${index}.duration`} render={({ field }) => (
-                        <FormItem><FormLabel>Duration</FormLabel><FormControl><Input placeholder="e.g. Summer 2023" {...field} /></FormControl><FormMessage /></FormItem>
+                    <div className="grid grid-cols-2 gap-4">
+                      <FormField control={form.control} name={`experience.${index}.startDate`} render={({ field }) => (
+                          <FormItem><FormLabel>Start Date</FormLabel><FormControl><Input type="date" {...field} /></FormControl><FormMessage /></FormItem>
+                      )} />
+                      <FormField control={form.control} name={`experience.${index}.endDate`} render={({ field }) => (
+                          <FormItem><FormLabel>End Date (Optional)</FormLabel><FormControl><Input type="date" {...field} /></FormControl><FormMessage /></FormItem>
                       )} />
                     </div>
                     <FormField control={form.control} name={`experience.${index}.description`} render={({ field }) => (
@@ -171,13 +222,15 @@ export function StudentProfileForm({ profile }: { profile: StudentProfile }) {
                 </AccordionItem>
               ))}
             </Accordion>
-            <Button type="button" variant="outline" size="sm" className="mt-4" onClick={() => appendExperience({ title: '', company: '', duration: '', description: '' })}>
+            <Button type="button" variant="outline" size="sm" className="mt-4" onClick={() => appendExperience({ title: '', companyName: '', startDate: '', description: '' })}>
               <PlusCircle className="mr-2 h-4 w-4" /> Add Experience
             </Button>
           </CardContent>
         </Card>
         
-        <Button type="submit">Save Changes</Button>
+        <Button type="submit" disabled={form.formState.isSubmitting}>
+            {form.formState.isSubmitting ? 'Saving...' : 'Save Changes'}
+        </Button>
       </form>
     </Form>
   );

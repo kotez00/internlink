@@ -1,56 +1,98 @@
-import { getSession } from '@/lib/auth';
-import { redirect } from 'next/navigation';
-import { internships, companyProfiles } from '@/lib/data';
+'use client';
+
+import { useSearchParams } from 'next/navigation';
+import { useFirebase, useCollection, useDoc, useMemoFirebase } from '@/firebase';
 import { InternshipCard } from '@/components/dashboard/internship-card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
-import { PlusCircle } from 'lucide-react';
+import { PlusCircle, Loader2 } from 'lucide-react';
+import { collection, query, where, doc } from 'firebase/firestore';
+import { InternshipPosting, User } from '@/lib/types';
+import React, { useState, useEffect } from 'react';
 
-export default async function InternshipsPage({
-  searchParams,
-}: {
-  searchParams?: {
-    query?: string;
-  };
-}) {
-  const session = await getSession();
-  if (!session) {
-    redirect('/login');
-  }
+export default function InternshipsPage() {
+  const searchParams = useSearchParams();
+  const { user, firestore, isUserLoading } = useFirebase();
+  const [queryValue, setQueryValue] = useState(searchParams.get('query') || '');
+  const [searchQuery, setSearchQuery] = useState(searchParams.get('query') || '');
 
-  const query = searchParams?.query || '';
+  const userDocRef = useMemoFirebase(() => (user ? doc(firestore, 'users', user.uid) : null), [user, firestore]);
+  const { data: userProfile, isLoading: isProfileLoading } = useDoc<User>(userDocRef);
 
-  const getCompany = (companyId: string) => {
-    return companyProfiles.find((c) => c.userId === companyId);
+  const internshipsCollectionRef = useMemoFirebase(() => collection(firestore, 'internship_postings'), [firestore]);
+  
+  const internshipsQuery = useMemoFirebase(() => {
+    if (!userProfile || !user) return null;
+
+    if (userProfile.role === 'company') {
+      return query(internshipsCollectionRef, where('companyProfileId', '==', user.uid));
+    }
+    // For student and admin, fetch all and filter client-side for search
+    return internshipsCollectionRef;
+  }, [internshipsCollectionRef, userProfile, user]);
+
+  const { data: internships, isLoading: internshipsLoading } = useCollection<InternshipPosting>(internshipsQuery);
+
+  const [filteredInternships, setFilteredInternships] = useState<InternshipPosting[] | null>(null);
+
+  useEffect(() => {
+    if (internships) {
+      if (searchQuery && userProfile?.role === 'student') {
+        setFilteredInternships(
+          internships.filter(
+            (internship) =>
+              internship.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+              internship.description.toLowerCase().includes(searchQuery.toLowerCase())
+          )
+        );
+      } else {
+        setFilteredInternships(internships);
+      }
+    } else {
+      setFilteredInternships(null);
+    }
+  }, [internships, searchQuery, userProfile?.role]);
+
+  const handleSearchSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setSearchQuery(queryValue);
   };
   
-  if (session.user.role === 'student') {
-    const filteredInternships = internships.filter(
-      (internship) =>
-        internship.title.toLowerCase().includes(query.toLowerCase()) ||
-        internship.description.toLowerCase().includes(query.toLowerCase())
-    );
+  const isLoading = isUserLoading || isProfileLoading || internshipsLoading;
 
+  if (isLoading) {
+    return (
+      <div className="flex h-full items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin" />
+        <p className="ml-4">Loading internships...</p>
+      </div>
+    );
+  }
+
+  if (!userProfile) {
+    return <div>Error loading your profile. Please try again.</div>;
+  }
+  
+  if (userProfile.role === 'student') {
     return (
       <div className="space-y-6">
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
             <h1 className="font-headline text-3xl font-bold tracking-tight">
             Available Internships
             </h1>
-            <form className="w-full md:w-1/2">
-                <Input type="search" placeholder="Search internships..." defaultValue={query} name="query" className="w-full" />
+            <form onSubmit={handleSearchSubmit} className="w-full md:w-1/2">
+                <Input type="search" placeholder="Search internships..." value={queryValue} onChange={(e) => setQueryValue(e.target.value)} name="query" className="w-full" />
             </form>
         </div>
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {filteredInternships.map((internship) => (
+          {filteredInternships?.map((internship) => (
             <InternshipCard
               key={internship.id}
               internship={internship}
-              company={getCompany(internship.companyId)}
             />
           ))}
-           {filteredInternships.length === 0 && (
+           {filteredInternships?.length === 0 && (
             <div className="text-center text-muted-foreground col-span-full mt-8">
               No internships found matching your search.
             </div>
@@ -60,10 +102,8 @@ export default async function InternshipsPage({
     );
   }
 
-  if (session.user.role === 'company') {
-    const companyInternships = internships.filter(
-      (internship) => internship.companyId === session.user.id
-    );
+  if (userProfile.role === 'company') {
+    const companyInternships = filteredInternships;
 
     return (
       <div className="space-y-6">
@@ -77,15 +117,14 @@ export default async function InternshipsPage({
             </Button>
         </div>
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {companyInternships.map((internship) => (
+          {companyInternships?.map((internship) => (
             <InternshipCard
               key={internship.id}
               internship={internship}
-              company={getCompany(internship.companyId)}
               showManageButton={true}
             />
           ))}
-          {companyInternships.length === 0 && (
+          {companyInternships?.length === 0 && (
             <div className="text-center text-muted-foreground col-span-full mt-8">
               You haven&apos;t posted any internships yet.
             </div>
@@ -100,11 +139,10 @@ export default async function InternshipsPage({
     <div className="space-y-6">
       <h1 className="font-headline text-3xl font-bold tracking-tight">All Internships</h1>
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-        {internships.map((internship) => (
+        {internships?.map((internship) => (
           <InternshipCard
             key={internship.id}
             internship={internship}
-            company={getCompany(internship.companyId)}
           />
         ))}
       </div>

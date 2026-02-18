@@ -17,29 +17,35 @@ import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { CompanyProfile } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
+import { useFirebase, setDocumentNonBlocking } from '@/firebase';
+import { doc } from 'firebase/firestore';
 
 const profileSchema = z.object({
   companyName: z.string().min(1, "Company name is required"),
   description: z.string().min(1, "Description is required"),
-  website: z.string().url("Must be a valid URL"),
+  websiteUrl: z.string().url("Must be a valid URL").optional().or(z.literal('')),
   industry: z.string().min(1, "Industry is required"),
 });
 
 export function CompanyProfileForm({ profile }: { profile: CompanyProfile }) {
   const { toast } = useToast();
+  const { firestore, user } = useFirebase();
   
   const form = useForm<z.infer<typeof profileSchema>>({
     resolver: zodResolver(profileSchema),
     defaultValues: {
       companyName: profile.companyName,
       description: profile.description,
-      website: profile.website,
+      websiteUrl: profile.websiteUrl,
       industry: profile.industry,
     },
   });
 
   function onSubmit(values: z.infer<typeof profileSchema>) {
-    console.log(values);
+    if (!user) return;
+    const profileRef = doc(firestore, 'users', user.uid, 'companyProfile', user.uid);
+    setDocumentNonBlocking(profileRef, { ...values, updatedAt: new Date().toISOString() }, { merge: true });
+    
     toast({
       title: 'Profile Updated',
       description: 'Your company profile has been saved successfully.',
@@ -82,7 +88,7 @@ export function CompanyProfileForm({ profile }: { profile: CompanyProfile }) {
             />
             <FormField
               control={form.control}
-              name="website"
+              name="websiteUrl"
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Website</FormLabel>
@@ -109,7 +115,9 @@ export function CompanyProfileForm({ profile }: { profile: CompanyProfile }) {
           </CardContent>
         </Card>
         
-        <Button type="submit">Save Changes</Button>
+        <Button type="submit" disabled={form.formState.isSubmitting}>
+          {form.formState.isSubmitting ? 'Saving...' : 'Save Changes'}
+        </Button>
       </form>
     </Form>
   );

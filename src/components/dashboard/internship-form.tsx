@@ -16,11 +16,13 @@ import {
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
-import { Internship } from '@/lib/types';
+import { InternshipPosting } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { useState } from 'react';
 import { X } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import { useFirebase, addDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase';
+import { collection, doc } from 'firebase/firestore';
 
 const formSchema = z.object({
   title: z.string().min(1, "Title is required"),
@@ -32,17 +34,25 @@ const formSchema = z.object({
 });
 
 interface InternshipFormProps {
-  internship?: Internship;
+  internship?: InternshipPosting;
 }
 
 export function InternshipForm({ internship }: InternshipFormProps) {
   const { toast } = useToast();
   const router = useRouter();
+  const { firestore, user } = useFirebase();
   const [requirementInput, setRequirementInput] = useState('');
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
-    defaultValues: internship || {
+    defaultValues: internship ? {
+        title: internship.title,
+        description: internship.description,
+        requirements: internship.requirements,
+        location: internship.location,
+        duration: internship.duration,
+        isPaid: internship.isPaid,
+    } : {
       title: '',
       description: '',
       requirements: [],
@@ -66,7 +76,25 @@ export function InternshipForm({ internship }: InternshipFormProps) {
   };
 
   function onSubmit(values: z.infer<typeof formSchema>) {
-    console.log(values);
+    if (!user || !firestore) return;
+
+    const payload = {
+        ...values,
+        companyProfileId: user.uid,
+        postedDate: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+        status: 'open' as const,
+        applicationDeadline: new Date(new Date().setDate(new Date().getDate() + 30)).toISOString(), // 30 days from now
+    };
+
+    if (internship) {
+        const internshipRef = doc(firestore, 'internship_postings', internship.id);
+        updateDocumentNonBlocking(internshipRef, { ...payload, postedDate: internship.postedDate });
+    } else {
+        const internshipsCollection = collection(firestore, 'internship_postings');
+        addDocumentNonBlocking(internshipsCollection, { ...payload, createdAt: new Date().toISOString() });
+    }
+
     toast({
       title: internship ? 'Internship Updated' : 'Internship Posted',
       description: 'Your internship listing is now live.',
@@ -177,7 +205,9 @@ export function InternshipForm({ internship }: InternshipFormProps) {
           )}
         />
 
-        <Button type="submit" size="lg">{internship ? 'Save Changes' : 'Post Internship'}</Button>
+        <Button type="submit" size="lg" disabled={form.formState.isSubmitting}>
+            {form.formState.isSubmitting ? 'Saving...' : (internship ? 'Save Changes' : 'Post Internship')}
+        </Button>
       </form>
     </Form>
   );

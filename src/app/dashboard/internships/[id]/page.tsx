@@ -1,26 +1,55 @@
-import { getSession } from '@/lib/auth';
-import { redirect } from 'next/navigation';
-import { internships, companyProfiles } from '@/lib/data';
-import { notFound } from 'next/navigation';
+'use client';
+
+import { useFirebase, useDoc, useMemoFirebase } from '@/firebase';
+import { redirect, notFound, useParams } from 'next/navigation';
+import { InternshipPosting, CompanyProfile, User as AppUser } from '@/lib/types';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { MapPin, Briefcase, Clock, DollarSign, Building, Globe } from 'lucide-react';
+import { MapPin, Briefcase, Clock, DollarSign, Building, Globe, Loader2 } from 'lucide-react';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { SmartMatchCard } from '@/components/dashboard/smart-match-card';
+import { doc } from 'firebase/firestore';
 
-export default async function InternshipDetailPage({ params }: { params: { id: string } }) {
-  const session = await getSession();
-  if (!session) {
-    redirect('/login');
+export default function InternshipDetailPage() {
+  const params = useParams();
+  const { user, firestore, isUserLoading } = useFirebase();
+
+  const internshipId = params.id as string;
+  
+  const userProfileRef = useMemoFirebase(() => (user ? doc(firestore, 'users', user.uid) : null), [user, firestore]);
+  const { data: userProfile, isLoading: isProfileLoading } = useDoc<AppUser>(userProfileRef);
+
+  const internshipRef = useMemoFirebase(
+    () => (internshipId ? doc(firestore, 'internship_postings', internshipId) : null),
+    [firestore, internshipId]
+  );
+  const { data: internship, isLoading: isInternshipLoading } = useDoc<InternshipPosting>(internshipRef);
+
+  const companyProfileRef = useMemoFirebase(
+    () => (internship ? doc(firestore, 'users', internship.companyProfileId, 'companyProfile', internship.companyProfileId) : null),
+    [firestore, internship]
+  );
+  const { data: company, isLoading: isCompanyLoading } = useDoc<CompanyProfile>(companyProfileRef);
+
+  if (isUserLoading || isInternshipLoading || isCompanyLoading || isProfileLoading) {
+    return (
+      <div className="flex h-full items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin" />
+        <p className="ml-4">Loading internship details...</p>
+      </div>
+    );
   }
 
-  const internship = internships.find((i) => i.id === params.id);
+  if (!user) {
+    redirect('/login');
+    return null;
+  }
+  
   if (!internship) {
     notFound();
+    return null;
   }
-
-  const company = companyProfiles.find((c) => c.userId === internship.companyId);
 
   return (
     <div className="grid md:grid-cols-3 gap-8">
@@ -75,7 +104,7 @@ export default async function InternshipDetailPage({ params }: { params: { id: s
               <CardTitle className="font-headline text-center">{company.companyName}</CardTitle>
               <div className="flex flex-wrap justify-center gap-x-4 gap-y-2 text-sm text-muted-foreground">
                   <span className="flex items-center gap-1"><Building className="h-4 w-4" /> {company.industry}</span>
-                  <a href={company.website} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 hover:text-primary"><Globe className="h-4 w-4" /> Website</a>
+                  {company.websiteUrl && <a href={company.websiteUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 hover:text-primary"><Globe className="h-4 w-4" /> Website</a>}
               </div>
             </CardHeader>
             <CardContent>
@@ -84,10 +113,10 @@ export default async function InternshipDetailPage({ params }: { params: { id: s
           </Card>
         )}
 
-        {session.user.role === 'student' && <SmartMatchCard internshipId={internship.id} />}
+        {userProfile?.role === 'student' && <SmartMatchCard internshipId={internship.id} />}
 
         <Button size="lg" className="w-full">
-            {session.user.role === 'student' ? 'Apply Now' : 'Edit Internship'}
+            {userProfile?.role === 'student' ? 'Apply Now' : 'Edit Internship'}
         </Button>
       </div>
     </div>

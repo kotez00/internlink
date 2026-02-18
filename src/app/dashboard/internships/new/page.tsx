@@ -1,12 +1,24 @@
-import { getSession } from "@/lib/auth";
+'use client';
+import { useFirebase, useDoc, useMemoFirebase } from "@/firebase";
 import { redirect } from "next/navigation";
 import { InternshipForm } from "@/components/dashboard/internship-form";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { doc } from 'firebase/firestore';
+import { User as AppUser } from '@/lib/types';
+import { Loader2 } from 'lucide-react';
 
-export default async function NewInternshipPage() {
-    const session = await getSession();
-    if (!session || session.user.role !== 'company') {
+export default function NewInternshipPage() {
+    const { user, firestore, isUserLoading } = useFirebase();
+    const userProfileRef = useMemoFirebase(() => (user ? doc(firestore, 'users', user.uid) : null), [user, firestore]);
+    const { data: userProfile, isLoading: isProfileLoading } = useDoc<AppUser>(userProfileRef);
+    
+    if (isUserLoading || isProfileLoading) {
+        return <div className="flex h-full items-center justify-center"><Loader2 className="animate-spin" /></div>;
+    }
+
+    if (!user || userProfile?.role !== 'company') {
         redirect("/dashboard");
+        return null;
     }
 
     return (

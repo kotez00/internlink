@@ -1,3 +1,4 @@
+'use client';
 import {
   Table,
   TableBody,
@@ -15,11 +16,21 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
-import { users } from "@/lib/data"
-import { MoreHorizontal } from "lucide-react"
+import { MoreHorizontal, Loader2 } from "lucide-react"
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card"
+import { useCollection, useFirebase, useMemoFirebase } from "@/firebase"
+import { collection } from "firebase/firestore"
+import { User } from "@/lib/types"
 
 export function UsersTable() {
+  const { firestore } = useFirebase();
+  const usersCollectionRef = useMemoFirebase(() => collection(firestore, 'users'), [firestore]);
+  const { data: users, isLoading } = useCollection<User>(usersCollectionRef);
+
+  if (isLoading) {
+    return <div className="flex justify-center items-center h-48"><Loader2 className="animate-spin" /></div>
+  }
+
   return (
     <Card>
       <CardHeader>
@@ -39,7 +50,7 @@ export function UsersTable() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {users.map((user) => (
+            {users?.map((user) => (
               <TableRow key={user.id}>
                 <TableCell className="font-medium">{user.name}</TableCell>
                 <TableCell>{user.email}</TableCell>

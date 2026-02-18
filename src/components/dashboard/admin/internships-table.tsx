@@ -1,3 +1,4 @@
+'use client';
 import {
   Table,
   TableBody,
@@ -15,13 +16,29 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { Button } from "@/components/ui/button"
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card"
-import { internships, companyProfiles } from "@/lib/data"
-import { MoreHorizontal } from "lucide-react"
+import { MoreHorizontal, Loader2 } from "lucide-react"
+import { useCollection, useDoc, useFirebase, useMemoFirebase } from "@/firebase"
+import { collection, doc } from "firebase/firestore"
+import { InternshipPosting, CompanyProfile } from "@/lib/types"
+
+function CompanyName({ companyId }: { companyId: string }) {
+    const { firestore } = useFirebase();
+    const companyProfileRef = useMemoFirebase(() => doc(firestore, 'users', companyId, 'companyProfile', companyId), [firestore, companyId]);
+    const { data: company, isLoading } = useDoc<CompanyProfile>(companyProfileRef);
+
+    if (isLoading) return <Loader2 className="animate-spin h-4 w-4" />;
+    return <>{company?.companyName || 'Unknown'}</>;
+}
 
 export function InternshipsTable() {
-  const getCompanyName = (companyId: string) => {
-    return companyProfiles.find(c => c.userId === companyId)?.companyName || "Unknown"
+  const { firestore } = useFirebase();
+  const internshipsCollectionRef = useMemoFirebase(() => collection(firestore, 'internship_postings'), [firestore]);
+  const { data: internships, isLoading } = useCollection<InternshipPosting>(internshipsCollectionRef);
+
+  if (isLoading) {
+    return <div className="flex justify-center items-center h-48"><Loader2 className="animate-spin" /></div>
   }
+  
   return (
     <Card>
       <CardHeader>
@@ -42,12 +59,12 @@ export function InternshipsTable() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {internships.map((internship) => (
+            {internships?.map((internship) => (
               <TableRow key={internship.id}>
                 <TableCell className="font-medium">{internship.title}</TableCell>
-                <TableCell>{getCompanyName(internship.companyId)}</TableCell>
+                <TableCell><CompanyName companyId={internship.companyProfileId} /></TableCell>
                 <TableCell>{internship.location}</TableCell>
-                <TableCell>{new Date(internship.postedAt).toLocaleDateString()}</TableCell>
+                <TableCell>{new Date(internship.postedDate).toLocaleDateString()}</TableCell>
                 <TableCell>
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
