@@ -71,7 +71,14 @@ export default function InternshipsPage() {
   }
 
   if (!userProfile) {
-    return <div>Error loading your profile. Please try again.</div>;
+    return (
+        <div className="flex h-full items-center justify-center">
+            <div className="text-center">
+                <p className="text-lg font-semibold">We're having trouble loading your profile.</p>
+                <p className="text-muted-foreground">This can happen if your account is still being set up. Please try refreshing in a moment.</p>
+            </div>
+        </div>
+    );
   }
   
   if (userProfile.role === 'student') {
@@ -126,7 +133,7 @@ export default function InternshipsPage() {
           ))}
           {companyInternships?.length === 0 && (
             <div className="text-center text-muted-foreground col-span-full mt-8">
-              You haven&apos;t posted any internships yet.
+              You haven't posted any internships yet.
             </div>
           )}
         </div>

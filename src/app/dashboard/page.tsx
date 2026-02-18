@@ -18,9 +18,20 @@ export default function DashboardPage() {
     return <div className="flex h-full items-center justify-center"><Loader2 className="animate-spin" /></div>;
   }
   
-  if (!user || !userProfile) {
+  if (!user) {
     redirect('/login');
     return null;
+  }
+
+  if (!userProfile) {
+    return (
+        <div className="flex h-full items-center justify-center">
+            <div className="text-center">
+                <p className="text-lg font-semibold">We're having trouble loading your profile.</p>
+                <p className="text-muted-foreground">This can happen if your account is still being set up. Please try refreshing in a moment.</p>
+            </div>
+        </div>
+    );
   }
 
   return (
