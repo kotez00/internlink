@@ -18,7 +18,6 @@ import {
 import { useAuth } from "@/firebase"
 import type { User } from "@/lib/types"
 import { LogOut, User as UserIcon, LayoutDashboard } from "lucide-react"
-import Link from "next/link"
 import { signOut as firebaseSignOut } from "firebase/auth";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/hooks/use-toast";
@@ -63,27 +62,21 @@ export function UserNav({ user }: { user: User }) {
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuGroup>
-          <DropdownMenuItem asChild>
-            <Link href="/dashboard">
-              <LayoutDashboard className="mr-2 h-4 w-4" />
-              <span>Dashboard</span>
-            </Link>
+          <DropdownMenuItem onSelect={() => router.push('/dashboard')} className="cursor-pointer">
+            <LayoutDashboard className="mr-2 h-4 w-4" />
+            <span>Dashboard</span>
           </DropdownMenuItem>
           { user.role !== 'admin' &&
-            <DropdownMenuItem asChild>
-              <Link href="/dashboard/profile">
-                <UserIcon className="mr-2 h-4 w-4" />
-                <span>Profile</span>
-              </Link>
+            <DropdownMenuItem onSelect={() => router.push('/dashboard/profile')} className="cursor-pointer">
+              <UserIcon className="mr-2 h-4 w-4" />
+              <span>Profile</span>
             </DropdownMenuItem>
           }
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
-        <DropdownMenuItem asChild>
-            <button className="w-full" onClick={handleSignOut}>
-                <LogOut className="mr-2 h-4 w-4" />
-                <span>Log out</span>
-            </button>
+        <DropdownMenuItem onSelect={handleSignOut} className="cursor-pointer">
+            <LogOut className="mr-2 h-4 w-4" />
+            <span>Log out</span>
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
