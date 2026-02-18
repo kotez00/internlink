@@ -28,17 +28,30 @@ const profileSchema = z.object({
   lastName: z.string().min(1, 'Last name is required'),
   headline: z.string().optional(),
   summary: z.string().optional(),
+  location: z.string().optional(),
+  contactNumber: z.string().optional(),
+  portfolioUrl: z.string().url().optional().or(z.literal('')),
+  resumeUrl: z.string().url().optional().or(z.literal('')),
+  profileImageUrl: z.string().url().optional().or(z.literal('')),
+  linkedinProfileUrl: z.string().url().optional().or(z.literal('')),
+  githubProfileUrl: z.string().url().optional().or(z.literal('')),
   education: z.array(z.object({
     institutionName: z.string().min(1, "Required"),
     degree: z.string().min(1, "Required"),
     fieldOfStudy: z.string().min(1, "Required"),
     startDate: z.string().min(1, "Required"),
     endDate: z.string().optional(),
+    description: z.string().optional(),
+    gpa: z.preprocess(
+        (val) => (val === "" ? undefined : val),
+        z.coerce.number().optional()
+    )
   })),
   skills: z.array(z.string()),
   experience: z.array(z.object({
     title: z.string().min(1, "Required"),
     companyName: z.string().min(1, "Required"),
+    location: z.string().optional(),
     startDate: z.string().min(1, "Required"),
     endDate: z.string().optional(),
     description: z.string().min(1, "Required"),
@@ -57,6 +70,13 @@ export function StudentProfileForm({ profile }: { profile: StudentProfile }) {
       lastName: profile.lastName || '',
       headline: profile.headline || '',
       summary: profile.summary || '',
+      location: profile.location || '',
+      contactNumber: profile.contactNumber || '',
+      portfolioUrl: profile.portfolioUrl || '',
+      resumeUrl: profile.resumeUrl || '',
+      profileImageUrl: profile.profileImageUrl || '',
+      linkedinProfileUrl: profile.linkedinProfileUrl || '',
+      githubProfileUrl: profile.githubProfileUrl || '',
       education: profile.education || [],
       skills: profile.skills || [],
       experience: profile.experience || [],
@@ -123,6 +143,39 @@ export function StudentProfileForm({ profile }: { profile: StudentProfile }) {
             )} />
           </CardContent>
         </Card>
+        
+        <Card>
+          <CardHeader>
+              <CardTitle className="font-headline">Contact & Links</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                  <FormField control={form.control} name="location" render={({ field }) => (
+                      <FormItem><FormLabel>Location</FormLabel><FormControl><Input placeholder="e.g. Nairobi, Kenya" {...field} /></FormControl><FormMessage /></FormItem>
+                  )} />
+                  <FormField control={form.control} name="contactNumber" render={({ field }) => (
+                      <FormItem><FormLabel>Contact Number</FormLabel><FormControl><Input placeholder="+254 712 345 678" {...field} /></FormControl><FormMessage /></FormItem>
+                  )} />
+              </div>
+              <FormField control={form.control} name="profileImageUrl" render={({ field }) => (
+                  <FormItem><FormLabel>Profile Image URL</FormLabel><FormControl><Input placeholder="https://..." {...field} /></FormControl><FormMessage /></FormItem>
+              )} />
+              <FormField control={form.control} name="portfolioUrl" render={({ field }) => (
+                  <FormItem><FormLabel>Portfolio URL</FormLabel><FormControl><Input placeholder="https://your-portfolio.com" {...field} /></FormControl><FormMessage /></FormItem>
+              )} />
+              <FormField control={form.control} name="resumeUrl" render={({ field }) => (
+                  <FormItem><FormLabel>Resume URL</FormLabel><FormControl><Input placeholder="https://link-to-your-resume.pdf" {...field} /></FormControl><FormMessage /></FormItem>
+              )} />
+              <div className="grid grid-cols-2 gap-4">
+                  <FormField control={form.control} name="linkedinProfileUrl" render={({ field }) => (
+                      <FormItem><FormLabel>LinkedIn Profile URL</FormLabel><FormControl><Input placeholder="https://linkedin.com/in/..." {...field} /></FormControl><FormMessage /></FormItem>
+                  )} />
+                  <FormField control={form.control} name="githubProfileUrl" render={({ field }) => (
+                      <FormItem><FormLabel>GitHub Profile URL</FormLabel><FormControl><Input placeholder="https://github.com/..." {...field} /></FormControl><FormMessage /></FormItem>
+                  )} />
+              </div>
+          </CardContent>
+        </Card>
 
         <Card>
           <CardHeader>
@@ -153,6 +206,12 @@ export function StudentProfileForm({ profile }: { profile: StudentProfile }) {
                           <FormItem><FormLabel>End Date (Optional)</FormLabel><FormControl><Input type="date" {...field} /></FormControl><FormMessage /></FormItem>
                         )} />
                     </div>
+                     <FormField control={form.control} name={`education.${index}.description`} render={({ field }) => (
+                      <FormItem><FormLabel>Description (Optional)</FormLabel><FormControl><Textarea placeholder="Achievements, coursework, activities..." {...field} /></FormControl><FormMessage /></FormItem>
+                    )} />
+                    <FormField control={form.control} name={`education.${index}.gpa`} render={({ field }) => (
+                      <FormItem><FormLabel>GPA (Optional)</FormLabel><FormControl><Input type="number" step="0.01" placeholder="e.g. 3.8" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>
+                    )} />
                     <Button type="button" variant="destructive" size="sm" onClick={() => removeEducation(index)}>
                       <Trash2 className="mr-2 h-4 w-4" /> Remove
                     </Button>
@@ -160,7 +219,7 @@ export function StudentProfileForm({ profile }: { profile: StudentProfile }) {
                 </AccordionItem>
               ))}
             </Accordion>
-            <Button type="button" variant="outline" size="sm" className="mt-4" onClick={() => appendEducation({ institutionName: '', degree: '', fieldOfStudy: '', startDate: '' })}>
+            <Button type="button" variant="outline" size="sm" className="mt-4" onClick={() => appendEducation({ institutionName: '', degree: '', fieldOfStudy: '', startDate: '', endDate: '', description: '' })}>
               <PlusCircle className="mr-2 h-4 w-4" /> Add Education
             </Button>
           </CardContent>
@@ -204,6 +263,9 @@ export function StudentProfileForm({ profile }: { profile: StudentProfile }) {
                      <FormField control={form.control} name={`experience.${index}.companyName`} render={({ field }) => (
                         <FormItem><FormLabel>Company</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
                       )} />
+                    <FormField control={form.control} name={`experience.${index}.location`} render={({ field }) => (
+                        <FormItem><FormLabel>Location</FormLabel><FormControl><Input placeholder="e.g. San Francisco, CA" {...field} /></FormControl><FormMessage /></FormItem>
+                    )} />
                     <div className="grid grid-cols-2 gap-4">
                       <FormField control={form.control} name={`experience.${index}.startDate`} render={({ field }) => (
                           <FormItem><FormLabel>Start Date</FormLabel><FormControl><Input type="date" {...field} /></FormControl><FormMessage /></FormItem>
@@ -222,7 +284,7 @@ export function StudentProfileForm({ profile }: { profile: StudentProfile }) {
                 </AccordionItem>
               ))}
             </Accordion>
-            <Button type="button" variant="outline" size="sm" className="mt-4" onClick={() => appendExperience({ title: '', companyName: '', startDate: '', description: '' })}>
+            <Button type="button" variant="outline" size="sm" className="mt-4" onClick={() => appendExperience({ title: '', companyName: '', location: '', startDate: '', endDate: '', description: '' })}>
               <PlusCircle className="mr-2 h-4 w-4" /> Add Experience
             </Button>
           </CardContent>
