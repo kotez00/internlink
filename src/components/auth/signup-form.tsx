@@ -38,7 +38,7 @@ const MicrosoftIcon = (props: React.SVGProps<SVGSVGElement>) => (
 );
 
 
-export function SignupForm() {
+export function StudentSignupForm() {
   const { toast } = useToast();
   const router = useRouter();
   const auth = useAuth();
@@ -59,7 +59,7 @@ export function SignupForm() {
       const userCredential = await createUserWithEmailAndPassword(auth, values.email, values.password);
       const user = userCredential.user;
 
-      const role = 'student'; // Hardcoded for now based on image
+      const role = 'student';
       const displayName = `${values.firstName} ${values.lastName}`;
       await updateProfile(user, { displayName });
 
