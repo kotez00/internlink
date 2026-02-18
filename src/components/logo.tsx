@@ -6,7 +6,7 @@ export function Logo({ className }: { className?: string }) {
   return (
     <Link href="/" className={cn("flex items-center gap-2", className)}>
       <Image
-        src="/internlink.png"
+        src="/assets/internlink.png"
         alt="InternLink Logo"
         width={120}
         height={30}
