@@ -6,15 +6,23 @@ import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { ArrowRight, Briefcase, Building, Loader2 } from 'lucide-react';
 import { doc } from 'firebase/firestore';
-import { User as AppUser } from '@/lib/types';
+import { User as AppUser, StudentProfile, CompanyProfile } from '@/lib/types';
 
 export default function DashboardPage() {
   const { user, firestore, isUserLoading } = useFirebase();
 
   const userProfileRef = useMemoFirebase(() => (user ? doc(firestore, 'users', user.uid) : null), [user, firestore]);
   const { data: userProfile, isLoading: isProfileLoading } = useDoc<AppUser>(userProfileRef);
+
+  const studentProfileRef = useMemoFirebase(() => (user && userProfile?.role === 'student' ? doc(firestore, 'users', user.uid, 'studentProfile', user.uid) : null), [user, userProfile]);
+  const { data: studentProfile, isLoading: isStudentProfileLoading } = useDoc<StudentProfile>(studentProfileRef);
   
-  if (isUserLoading || isProfileLoading) {
+  const companyProfileRef = useMemoFirebase(() => (user && userProfile?.role === 'company' ? doc(firestore, 'users', user.uid, 'companyProfile', user.uid) : null), [user, userProfile]);
+  const { data: companyProfile, isLoading: isCompanyProfileLoading } = useDoc<CompanyProfile>(companyProfileRef);
+
+  const isLoading = isUserLoading || isProfileLoading || isStudentProfileLoading || isCompanyProfileLoading;
+  
+  if (isLoading) {
     return <div className="flex h-full items-center justify-center"><Loader2 className="animate-spin" /></div>;
   }
   
@@ -34,10 +42,51 @@ export default function DashboardPage() {
     );
   }
 
+  const isStudentProfileIncomplete = userProfile.role === 'student' && studentProfile && (!studentProfile.summary || !studentProfile.headline || (studentProfile.skills || []).length === 0);
+  const isCompanyProfileIncomplete = userProfile.role === 'company' && companyProfile && (!companyProfile.description || !companyProfile.industry);
+
   return (
     <div className="space-y-6">
       <h1 className="font-headline text-3xl font-bold tracking-tight">Welcome, {userProfile.name.split(' ')[0]}!</h1>
       
+      {isStudentProfileIncomplete && (
+        <Card className="bg-amber-50 border-amber-200 dark:bg-amber-950 dark:border-amber-800">
+          <CardHeader>
+            <CardTitle>Complete Your Profile</CardTitle>
+            <CardDescription>
+              A complete profile helps you stand out to recruiters. Add your summary, headline, and skills.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Button asChild>
+              <Link href="/dashboard/profile">
+                Go to Profile
+                <ArrowRight className="ml-2 h-4 w-4"/>
+              </Link>
+            </Button>
+          </CardContent>
+        </Card>
+      )}
+
+      {isCompanyProfileIncomplete && (
+        <Card className="bg-amber-50 border-amber-200 dark:bg-amber-950 dark:border-amber-800">
+          <CardHeader>
+            <CardTitle>Complete Your Company Profile</CardTitle>
+            <CardDescription>
+              Provide more details about your company to attract the best candidates.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Button asChild>
+              <Link href="/dashboard/profile">
+                Go to Profile
+                <ArrowRight className="ml-2 h-4 w-4"/>
+              </Link>
+            </Button>
+          </CardContent>
+        </Card>
+      )}
+
       {userProfile.role === 'student' && (
         <Card>
           <CardHeader>

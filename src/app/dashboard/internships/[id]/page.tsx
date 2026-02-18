@@ -5,7 +5,7 @@ import { redirect, notFound, useParams } from 'next/navigation';
 import { InternshipPosting, CompanyProfile, User as AppUser, InternshipApplication } from '@/lib/types';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { MapPin, Briefcase, Clock, Building, Globe, Loader2 } from 'lucide-react';
+import { MapPin, Briefcase, Clock, Building, Globe, Loader2, Users } from 'lucide-react';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { SmartMatchCard } from '@/components/dashboard/smart-match-card';
@@ -13,6 +13,7 @@ import { collection, doc, query, where } from 'firebase/firestore';
 import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { useToast } from '@/hooks/use-toast';
 import React, { useState } from 'react';
+import Link from 'next/link';
 
 export default function InternshipDetailPage() {
   const params = useParams();
@@ -176,9 +177,19 @@ export default function InternshipDetailPage() {
         )}
         
         {isCompanyOwner && (
-            <Button size="lg" className="w-full">
-                Edit Internship
-            </Button>
+            <div className="space-y-2">
+              <Button asChild size="lg" className="w-full">
+                <Link href={`/dashboard/internships/${internship.id}/applicants`}>
+                  <Users className="mr-2 h-4 w-4" />
+                  View Applicants
+                </Link>
+              </Button>
+              <Button asChild size="lg" variant="secondary" className="w-full">
+                <Link href={`/dashboard/internships/${internship.id}/edit`}>
+                  Edit Internship
+                </Link>
+              </Button>
+            </div>
         )}
       </div>
     </div>

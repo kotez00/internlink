@@ -1,0 +1,133 @@
+'use client';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import { Button } from "@/components/ui/button"
+import { Badge } from "@/components/ui/badge"
+import { MoreHorizontal, Loader2, User, Mail, Calendar } from "lucide-react"
+import { Card, CardContent } from "@/components/ui/card"
+import { useDoc, useFirebase, useMemoFirebase } from "@/firebase"
+import { doc } from "firebase/firestore"
+import { User as AppUser, InternshipApplication, StudentProfile } from "@/lib/types"
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+
+function ApplicantRow({ application }: { application: InternshipApplication }) {
+    const { firestore } = useFirebase();
+    const studentUserRef = useMemoFirebase(() => doc(firestore, 'users', application.studentUserId), [firestore, application.studentUserId]);
+    const { data: studentUser, isLoading: isUserLoading } = useDoc<AppUser>(studentUserRef);
+    
+    const studentProfileRef = useMemoFirebase(() => doc(firestore, 'users', application.studentUserId, 'studentProfile', application.studentUserId), [firestore, application.studentUserId]);
+    const { data: studentProfile, isLoading: isProfileLoading } = useDoc<StudentProfile>(studentProfileRef);
+    
+    if (isUserLoading || isProfileLoading) {
+        return (
+            <TableRow>
+                <TableCell colSpan={4} className="text-center">
+                    <Loader2 className="mx-auto h-6 w-6 animate-spin" />
+                </TableCell>
+            </TableRow>
+        );
+    }
+    
+    if (!studentUser || !studentProfile) {
+        return (
+            <TableRow>
+                <TableCell colSpan={4} className="text-center text-destructive">
+                    Could not load applicant data.
+                </TableCell>
+            </TableRow>
+        )
+    }
+
+    const getInitials = (name: string) => name?.split(' ').map(n => n[0]).join('').toUpperCase() || '';
+
+    return (
+         <TableRow>
+            <TableCell>
+                <div className="flex items-center gap-3">
+                    <Avatar>
+                        <AvatarImage src={studentProfile.profileImageUrl} />
+                        <AvatarFallback>{getInitials(studentUser.name)}</AvatarFallback>
+                    </Avatar>
+                    <div className="grid gap-0.5">
+                        <span className="font-medium">{studentUser.name}</span>
+                        <span className="text-xs text-muted-foreground">{studentProfile.headline}</span>
+                    </div>
+                </div>
+            </TableCell>
+            <TableCell>
+                {new Date(application.applicationDate).toLocaleDateString()}
+            </TableCell>
+            <TableCell>
+                <Badge variant="secondary">{application.status}</Badge>
+            </TableCell>
+            <TableCell>
+                <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                        <Button aria-haspopup="true" size="icon" variant="ghost">
+                        <MoreHorizontal className="h-4 w-4" />
+                        <span className="sr-only">Toggle menu</span>
+                        </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                        <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                        <DropdownMenuItem>View Profile</DropdownMenuItem>
+                        <DropdownMenuItem>View Application</DropdownMenuItem>
+                        <DropdownMenuLabel>Update Status</DropdownMenuLabel>
+                        <DropdownMenuItem>Shortlist</DropdownMenuItem>
+                        <DropdownMenuItem>Reject</DropdownMenuItem>
+                    </DropdownMenuContent>
+                </DropdownMenu>
+            </TableCell>
+        </TableRow>
+    )
+}
+
+
+export function ApplicantsTable({ applications }: { applications: InternshipApplication[] }) {
+
+  if (applications.length === 0) {
+    return (
+        <div className="text-center text-muted-foreground col-span-full mt-8 rounded-lg border border-dashed py-12">
+            <h2 className="text-xl font-semibold">No Applicants Yet</h2>
+            <p>Check back later to see who has applied.</p>
+        </div>
+    )
+  }
+
+  return (
+    <Card>
+      <CardContent className="p-0">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Applicant</TableHead>
+              <TableHead>Applied On</TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead>
+                <span className="sr-only">Actions</span>
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {applications.map((app) => (
+              <ApplicantRow key={app.id} application={app} />
+            ))}
+          </TableBody>
+        </Table>
+      </CardContent>
+    </Card>
+  )
+}
