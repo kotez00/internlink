@@ -7,7 +7,6 @@ import { Button } from '@/components/ui/button';
 import {
   Form,
   FormControl,
-  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -15,10 +14,12 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { signUp } from '@/lib/auth';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { useAuth, useFirestore, setDocumentNonBlocking } from '@/firebase';
+import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
+import { doc } from 'firebase/firestore';
 
 const formSchema = z.object({
   name: z.string().min(2, { message: 'Name must be at least 2 characters.' }),
@@ -32,6 +33,8 @@ const formSchema = z.object({
 export function SignupForm() {
   const { toast } = useToast();
   const router = useRouter();
+  const auth = useAuth();
+  const firestore = useFirestore();
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -44,19 +47,61 @@ export function SignupForm() {
   });
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
-    const result = await signUp(values.email, values.name, values.role);
-    if (result.error) {
-      toast({
-        variant: 'destructive',
-        title: 'Sign Up Failed',
-        description: result.error,
-      });
-    } else {
+    try {
+      const userCredential = await createUserWithEmailAndPassword(auth, values.email, values.password);
+      const user = userCredential.user;
+
+      await updateProfile(user, { displayName: values.name });
+
+      // Create user document in Firestore
+      const userDocRef = doc(firestore, 'users', user.uid);
+      const userDocPayload = {
+        id: user.uid,
+        email: user.email,
+        name: values.name,
+        role: values.role,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      };
+      setDocumentNonBlocking(userDocRef, userDocPayload, {});
+
+      // Create profile document
+      if (values.role === 'student') {
+        const studentProfileRef = doc(firestore, 'users', user.uid, 'studentProfile', user.uid);
+        setDocumentNonBlocking(studentProfileRef, {
+          userId: user.uid,
+          firstName: values.name.split(' ')[0] || '',
+          lastName: values.name.split(' ').slice(1).join(' ') || '',
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+          education: [],
+          skills: [],
+          experience: [],
+        }, {});
+      } else { // company
+        const companyProfileRef = doc(firestore, 'users', user.uid, 'companyProfile', user.uid);
+        setDocumentNonBlocking(companyProfileRef, {
+          userId: user.uid,
+          companyName: values.name,
+          industry: '',
+          description: '',
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        }, {});
+      }
+
       toast({
         title: 'Account Created',
         description: 'Welcome to InternLink!',
       });
       router.push('/dashboard');
+
+    } catch (error: any) {
+      toast({
+        variant: 'destructive',
+        title: 'Sign Up Failed',
+        description: error.message || 'An unknown error occurred.',
+      });
     }
   }
 

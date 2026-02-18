@@ -1,3 +1,5 @@
+'use client';
+
 import {
   Avatar,
   AvatarFallback,
@@ -13,15 +15,32 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { signOut } from "@/lib/auth"
+import { useAuth } from "@/firebase"
 import type { User } from "@/lib/types"
 import { LogOut, User as UserIcon, LayoutDashboard } from "lucide-react"
 import Link from "next/link"
+import { signOut as firebaseSignOut } from "firebase/auth";
+import { useRouter } from "next/navigation";
+import { useToast } from "@/hooks/use-toast";
 
 export function UserNav({ user }: { user: User }) {
+  const auth = useAuth();
+  const router = useRouter();
+  const { toast } = useToast();
+  
   const getInitials = (name: string) => {
-    return name.split(' ').map(n => n[0]).join('').toUpperCase();
+    return name?.split(' ').map(n => n[0]).join('').toUpperCase() || '';
   }
+
+  const handleSignOut = async () => {
+    try {
+      await firebaseSignOut(auth);
+      toast({ title: 'Signed Out', description: 'You have been successfully signed out.' });
+      router.push('/login');
+    } catch (error) {
+      toast({ variant: 'destructive', title: 'Sign Out Failed', description: 'Could not sign out. Please try again.' });
+    }
+  };
 
   return (
     <DropdownMenu>
@@ -50,22 +69,22 @@ export function UserNav({ user }: { user: User }) {
               <span>Dashboard</span>
             </Link>
           </DropdownMenuItem>
-          <DropdownMenuItem asChild>
-            <Link href="/dashboard/profile">
-              <UserIcon className="mr-2 h-4 w-4" />
-              <span>Profile</span>
-            </Link>
-          </DropdownMenuItem>
+          { user.role !== 'admin' &&
+            <DropdownMenuItem asChild>
+              <Link href="/dashboard/profile">
+                <UserIcon className="mr-2 h-4 w-4" />
+                <span>Profile</span>
+              </Link>
+            </DropdownMenuItem>
+          }
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
-        <form action={signOut}>
-            <DropdownMenuItem asChild>
-                <button className="w-full">
-                    <LogOut className="mr-2 h-4 w-4" />
-                    <span>Log out</span>
-                </button>
-            </DropdownMenuItem>
-        </form>
+        <DropdownMenuItem asChild>
+            <button className="w-full" onClick={handleSignOut}>
+                <LogOut className="mr-2 h-4 w-4" />
+                <span>Log out</span>
+            </button>
+        </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   )

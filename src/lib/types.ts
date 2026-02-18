@@ -4,50 +4,105 @@ export type User = {
   name: string;
   role: 'student' | 'company' | 'admin';
   avatarUrl?: string;
+  createdAt?: string;
+  updatedAt?: string;
 };
 
 export type StudentProfile = {
+  id: string;
   userId: string;
-  education: {
-    institution: string;
-    degree: string;
-    fieldOfStudy: string;
-    graduationYear: number;
-  }[];
+  firstName: string;
+  lastName: string;
+  headline?: string;
+  summary?: string;
+  education: Education[];
   skills: string[];
-  experience: {
-    title: string;
-    company: string;
-    duration: string;
-    description: string;
-  }[];
+  experience: Experience[];
+  portfolioUrl?: string;
+  resumeUrl?: string;
+  profileImageUrl?: string;
+  location?: string;
+  contactNumber?: string;
+  linkedinProfileUrl?: string;
+  githubProfileUrl?: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type Education = {
+  id?: string; // Optional because it's subcollected
+  institutionName: string;
+  degree: string;
+  fieldOfStudy: string;
+  startDate: string;
+  endDate?: string;
+  description?: string;
+  gpa?: number;
+};
+
+export type Experience = {
+  id?: string; // Optional because it's subcollected
+  title: string;
+  companyName: string;
+  location?: string;
+  startDate: string;
+  endDate?: string;
+  description: string;
 };
 
 export type CompanyProfile = {
+  id: string;
   userId: string;
   companyName: string;
-  description: string;
-  website: string;
   industry: string;
+  description: string;
+  websiteUrl?: string;
   logoUrl?: string;
+  headquartersLocation?: string;
+  contactEmail?: string;
+  contactPhone?: string;
+  foundedDate?: string;
+  missionStatement?: string;
+  cultureDescription?: string;
+  createdAt: string;
+  updatedAt: string;
 };
 
-export type Internship = {
+export type InternshipPosting = {
   id: string;
-  companyId: string;
+  companyProfileId: string;
   title: string;
   description: string;
   requirements: string[];
+  responsibilities?: string;
   location: string;
+  compensation?: string;
   duration: string;
-  isPaid: boolean;
-  postedAt: string;
+  applicationDeadline: string;
+  postedDate: string;
+  status: 'open' | 'closed' | 'filled';
+  isPaid: boolean; // Simplified from compensation for UI
+  requiredSkillIds?: string[];
+  applicationInstructions?: string;
+  vacancies?: number;
+  createdAt: string;
+  updatedAt: string;
 };
 
 export type Application = {
   id: string;
-  internshipId: string;
-  studentId: string;
-  status: 'submitted' | 'reviewed' | 'accepted' | 'rejected';
-  submittedAt: string;
+  studentProfileId: string;
+  internshipPostingId: string;
+  applicationDate: string;
+  status: 'submitted' | 'reviewed' | 'shortlisted' | 'rejected' | 'accepted';
+  coverLetterText?: string;
+  resumeUrl?: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type Skill = {
+  id: string;
+  name: string;
+  description?: string;
 };

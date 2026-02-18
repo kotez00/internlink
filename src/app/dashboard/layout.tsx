@@ -1,22 +1,83 @@
-import { getSession } from '@/lib/auth';
+'use client';
+
+import { useMemo } from 'react';
 import { redirect } from 'next/navigation';
 import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar';
 import { SidebarNav } from '@/components/dashboard/sidebar-nav';
+import { useUser, useDoc, useMemoFirebase, useFirestore } from '@/firebase';
+import { doc } from 'firebase/firestore';
+import { User } from '@/lib/types';
+import { Logo } from '@/components/logo';
 
-export default async function DashboardLayout({
+export default function DashboardLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const session = await getSession();
+  const { user, isUserLoading } = useUser();
+  const firestore = useFirestore();
 
-  if (!session) {
+  const userDocRef = useMemoFirebase(
+    () => (user ? doc(firestore, 'users', user.uid) : null),
+    [user, firestore]
+  );
+  const {
+    data: userProfile,
+    isLoading: isProfileLoading,
+    error,
+  } = useDoc<User>(userDocRef);
+
+  const isLoading = isUserLoading || isProfileLoading;
+
+  const combinedUser = useMemo(() => {
+    if (user && userProfile) {
+      return {
+        id: user.uid,
+        email: user.email!,
+        name: user.displayName || userProfile.name,
+        role: userProfile.role,
+        avatarUrl: user.photoURL || userProfile.avatarUrl,
+      };
+    }
+    return null;
+  }, [user, userProfile]);
+
+  if (isLoading) {
+    return (
+      <div className="flex h-screen items-center justify-center">
+        <Logo />
+        <p className="ml-4 animate-pulse">Loading dashboard...</p>
+      </div>
+    );
+  }
+
+  if (!user) {
     redirect('/login');
+    return null; // redirect will navigate, this is for type safety
+  }
+
+  if (!combinedUser) {
+    // This can happen if the user doc hasn't been created yet after signup
+    // or if there is an error fetching it.
+    if (error) {
+      console.error(error);
+      return (
+        <div className="flex h-screen items-center justify-center">
+          <p>Error loading your profile. Please try again later.</p>
+        </div>
+      );
+    }
+     return (
+      <div className="flex h-screen items-center justify-center">
+        <Logo />
+        <p className="ml-4 animate-pulse">Finalizing setup...</p>
+      </div>
+    );
   }
 
   return (
     <SidebarProvider>
-      <SidebarNav user={session.user} />
+      <SidebarNav user={combinedUser} />
       <SidebarInset>
         <div className="p-4 sm:p-6 lg:p-8">{children}</div>
       </SidebarInset>
