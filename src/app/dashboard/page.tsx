@@ -225,8 +225,8 @@ export default function DashboardPage() {
           </CardHeader>
           <CardContent className="flex flex-col sm:flex-row gap-4">
              <Button asChild className="group">
-              <Link href="/dashboard/internships/new">
-                Post an Internship
+              <Link href="/dashboard/internships">
+                Manage Internships
                 <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform" />
               </Link>
             </Button>
