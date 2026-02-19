@@ -19,7 +19,7 @@ import { Switch } from '@/components/ui/switch';
 import { InternshipPosting } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { useState } from 'react';
-import { CalendarIcon, X } from 'lucide-react';
+import { CalendarIcon } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useFirebase } from '@/firebase';
 import { collection, doc, addDoc, updateDoc } from 'firebase/firestore';
@@ -34,8 +34,8 @@ const formSchema = z.object({
   internshipType: z.string().optional(),
   description: z.string().min(1, "Description is required"),
   responsibilities: z.string().optional(),
-  requirements: z.array(z.string()).min(1, "At least one requirement is needed"),
-  skills: z.array(z.string()).optional(),
+  requirements: z.string().min(1, "At least one requirement is needed."),
+  skills: z.string().optional(),
   location: z.string().min(1, "Location is required"),
   duration: z.string().min(1, "Duration is required"),
   isPaid: z.boolean().default(false),
@@ -60,22 +60,21 @@ export function InternshipForm({ internship }: InternshipFormProps) {
   const { toast } = useToast();
   const router = useRouter();
   const { firestore, user } = useFirebase();
-  const [requirementInput, setRequirementInput] = useState('');
-  const [skillInput, setSkillInput] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: internship ? {
         ...internship,
-        skills: internship.skills || [],
+        requirements: internship.requirements.join('\n'),
+        skills: internship.skills?.join(', '),
     } : {
       title: '',
       internshipType: 'Full-time',
       description: '',
       responsibilities: '',
-      requirements: [],
-      skills: [],
+      requirements: '',
+      skills: '',
       location: '',
       duration: '',
       isPaid: true,
@@ -84,32 +83,7 @@ export function InternshipForm({ internship }: InternshipFormProps) {
     },
   });
 
-  const requirements = form.watch('requirements');
-  const skills = form.watch('skills');
   const isPaid = form.watch('isPaid');
-
-  const handleAddRequirement = () => {
-    if (requirementInput && !requirements.includes(requirementInput)) {
-      form.setValue('requirements', [...requirements, requirementInput]);
-      setRequirementInput('');
-    }
-  };
-
-  const handleRemoveRequirement = (reqToRemove: string) => {
-    form.setValue('requirements', requirements.filter(req => req !== reqToRemove));
-  };
-
-  const handleAddSkill = () => {
-    if (skillInput && !skills?.includes(skillInput)) {
-      form.setValue('skills', [...(skills || []), skillInput]);
-      setSkillInput('');
-    }
-  };
-
-  const handleRemoveSkill = (skillToRemove: string) => {
-    form.setValue('skills', skills?.filter(req => req !== skillToRemove));
-  };
-
 
   function onValidSubmit(values: z.infer<typeof formSchema>) {
     if (!user || !firestore) {
@@ -122,14 +96,20 @@ export function InternshipForm({ internship }: InternshipFormProps) {
     }
     
     setIsSubmitting(true);
+    
+    const processedPayload = {
+      ...values,
+      requirements: values.requirements.split('\n').filter(req => req.trim() !== ''),
+      skills: values.skills ? values.skills.split(',').map(skill => skill.trim()).filter(skill => skill !== '') : [],
+    };
 
     const submissionPromise = internship
       ? updateDoc(doc(firestore, 'internship_postings', internship.id), {
-          ...values,
+          ...processedPayload,
           updatedAt: new Date().toISOString(),
         })
       : addDoc(collection(firestore, 'internship_postings'), {
-          ...values,
+          ...processedPayload,
           companyProfileId: user.uid,
           status: 'open' as const,
           postedDate: new Date().toISOString(),
@@ -159,7 +139,8 @@ export function InternshipForm({ internship }: InternshipFormProps) {
       });
   }
   
-  function onInvalidSubmit() {
+  function onInvalidSubmit(errors: any) {
+    console.error("Form validation failed:", errors);
     toast({
       variant: 'destructive',
       title: 'Invalid Form Data',
@@ -231,55 +212,34 @@ export function InternshipForm({ internship }: InternshipFormProps) {
             </FormItem>
           )}
         />
-        <FormItem>
-          <FormLabel>Requirements</FormLabel>
-          <div className="flex gap-2">
-            <Input 
-              value={requirementInput}
-              onChange={(e) => setRequirementInput(e.target.value)}
-              placeholder="e.g. Experience with React" 
-              onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), handleAddRequirement())}
-            />
-            <Button type="button" onClick={handleAddRequirement}>Add</Button>
-          </div>
-          <div className="flex flex-wrap gap-2 mt-2">
-            {requirements.map((req) => (
-                <div key={req} className="flex items-center gap-1 bg-secondary text-secondary-foreground rounded-full px-3 py-1 text-sm">
-                    {req}
-                    <button type="button" onClick={() => handleRemoveRequirement(req)} className="rounded-full hover:bg-muted-foreground/20 p-0.5">
-                        <X className="h-3 w-3" />
-                    </button>
-                </div>
-            ))}
-          </div>
-          <FormMessage>{form.formState.errors.requirements?.message}</FormMessage>
-        </FormItem>
-        <FormItem>
-          <FormLabel>Skills</FormLabel>
-          <FormDescription>
-            Add key skills needed for this role.
-          </FormDescription>
-          <div className="flex gap-2">
-            <Input 
-              value={skillInput}
-              onChange={(e) => setSkillInput(e.target.value)}
-              placeholder="e.g. JavaScript, Figma" 
-              onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), handleAddSkill())}
-            />
-            <Button type="button" onClick={handleAddSkill}>Add</Button>
-          </div>
-          <div className="flex flex-wrap gap-2 mt-2">
-            {skills?.map((skill) => (
-                <div key={skill} className="flex items-center gap-1 bg-secondary text-secondary-foreground rounded-full px-3 py-1 text-sm">
-                    {skill}
-                    <button type="button" onClick={() => handleRemoveSkill(skill)} className="rounded-full hover:bg-muted-foreground/20 p-0.5">
-                        <X className="h-3 w-3" />
-                    </button>
-                </div>
-            ))}
-          </div>
-          <FormMessage>{form.formState.errors.skills?.message}</FormMessage>
-        </FormItem>
+        <FormField
+          control={form.control}
+          name="requirements"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Requirements</FormLabel>
+              <FormControl>
+                <Textarea placeholder="List the key requirements for this role, one per line." className="min-h-[150px]" {...field} />
+              </FormControl>
+              <FormDescription>Enter each requirement on a new line.</FormDescription>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="skills"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Skills (Optional)</FormLabel>
+              <FormControl>
+                <Input placeholder="e.g. JavaScript, Figma, Project Management" {...field} />
+              </FormControl>
+              <FormDescription>Enter skills separated by commas.</FormDescription>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
 
         <div className="grid md:grid-cols-3 gap-8">
             <FormField
