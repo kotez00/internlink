@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useEffect } from 'react';
 import { redirect } from 'next/navigation';
 import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar';
 import { SidebarNav } from '@/components/dashboard/sidebar-nav';
@@ -27,6 +27,12 @@ export default function DashboardLayout({
     error,
   } = useDoc<User>(userDocRef);
 
+  useEffect(() => {
+    if (!isUserLoading && !user) {
+      redirect('/login');
+    }
+  }, [isUserLoading, user]);
+
   const isLoading = isUserLoading || isProfileLoading;
 
   const combinedUser = useMemo(() => {
@@ -42,18 +48,13 @@ export default function DashboardLayout({
     return null;
   }, [user, userProfile]);
 
-  if (isLoading) {
+  if (isLoading || !user) {
     return (
       <div className="flex h-screen items-center justify-center">
         <Logo />
         <p className="ml-4 animate-pulse">Loading dashboard...</p>
       </div>
     );
-  }
-
-  if (!user) {
-    redirect('/login');
-    return null; // redirect will navigate, this is for type safety
   }
 
   if (!combinedUser) {
