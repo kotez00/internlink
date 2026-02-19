@@ -10,6 +10,9 @@ import {
   Building,
   Shield,
   PanelLeft,
+  PlusCircle,
+  Users,
+  MessageSquare,
 } from 'lucide-react';
 import { User } from '@/lib/types';
 import { UserNav } from '../layout/user-nav';
@@ -31,8 +34,10 @@ const studentNav = [
 
 const companyNav = [
   { name: 'Dashboard', href: '/dashboard', icon: Home },
-  { name: 'Internships', href: '/dashboard/internships', icon: Briefcase },
-  { name: 'Profile', href: '/dashboard/profile', icon: Building },
+  { name: 'Post Internship', href: '/dashboard/internships/new', icon: PlusCircle },
+  { name: 'Applicants', href: '/dashboard/applicants', icon: Users },
+  { name: 'Messages', href: '/dashboard/messages', icon: MessageSquare },
+  { name: 'Company Profile', href: '/dashboard/profile', icon: Building },
 ];
 
 const adminNav = [
@@ -113,3 +118,5 @@ export function SidebarNav({ user }: SidebarNavProps) {
     </>
   );
 }
+
+    

@@ -27,12 +27,15 @@ import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { Calendar } from '../ui/calendar';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 
 const formSchema = z.object({
   title: z.string().min(1, "Title is required"),
+  internshipType: z.string().optional(),
   description: z.string().min(1, "Description is required"),
   responsibilities: z.string().optional(),
   requirements: z.array(z.string()).min(1, "At least one requirement is needed"),
+  skills: z.array(z.string()).optional(),
   location: z.string().min(1, "Location is required"),
   duration: z.string().min(1, "Duration is required"),
   isPaid: z.boolean().default(false),
@@ -43,7 +46,7 @@ const formSchema = z.object({
     ctx.addIssue({
       code: z.ZodIssueCode.custom,
       path: ['compensation'],
-      message: 'Compensation details are required for paid internships (e.g., $20/hr).',
+      message: 'Compensation details are required for paid internships (e.g., $20/hr, range).',
     });
   }
 });
@@ -58,17 +61,21 @@ export function InternshipForm({ internship }: InternshipFormProps) {
   const router = useRouter();
   const { firestore, user } = useFirebase();
   const [requirementInput, setRequirementInput] = useState('');
+  const [skillInput, setSkillInput] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: internship ? {
         ...internship,
+        skills: internship.skills || [],
     } : {
       title: '',
+      internshipType: 'Full-time',
       description: '',
       responsibilities: '',
       requirements: [],
+      skills: [],
       location: '',
       duration: '',
       isPaid: true,
@@ -78,6 +85,7 @@ export function InternshipForm({ internship }: InternshipFormProps) {
   });
 
   const requirements = form.watch('requirements');
+  const skills = form.watch('skills');
   const isPaid = form.watch('isPaid');
 
   const handleAddRequirement = () => {
@@ -90,6 +98,18 @@ export function InternshipForm({ internship }: InternshipFormProps) {
   const handleRemoveRequirement = (reqToRemove: string) => {
     form.setValue('requirements', requirements.filter(req => req !== reqToRemove));
   };
+
+  const handleAddSkill = () => {
+    if (skillInput && !skills?.includes(skillInput)) {
+      form.setValue('skills', [...(skills || []), skillInput]);
+      setSkillInput('');
+    }
+  };
+
+  const handleRemoveSkill = (skillToRemove: string) => {
+    form.setValue('skills', skills?.filter(req => req !== skillToRemove));
+  };
+
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     if (!user || !firestore) {
@@ -159,6 +179,28 @@ export function InternshipForm({ internship }: InternshipFormProps) {
           )}
         />
         <FormField
+            control={form.control}
+            name="internshipType"
+            render={({ field }) => (
+                <FormItem>
+                <FormLabel>Internship Type</FormLabel>
+                <Select onValueChange={field.onChange} defaultValue={field.value}>
+                    <FormControl>
+                    <SelectTrigger>
+                        <SelectValue placeholder="Select internship type" />
+                    </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                        <SelectItem value="Full-time">Full-time</SelectItem>
+                        <SelectItem value="Part-time">Part-time</SelectItem>
+                        <SelectItem value="Contract">Contract</SelectItem>
+                    </SelectContent>
+                </Select>
+                <FormMessage />
+                </FormItem>
+            )}
+        />
+        <FormField
           control={form.control}
           name="description"
           render={({ field }) => (
@@ -206,6 +248,32 @@ export function InternshipForm({ internship }: InternshipFormProps) {
             ))}
           </div>
           <FormMessage>{form.formState.errors.requirements?.message}</FormMessage>
+        </FormItem>
+        <FormItem>
+          <FormLabel>Skills</FormLabel>
+          <FormDescription>
+            Add key skills needed for this role.
+          </FormDescription>
+          <div className="flex gap-2">
+            <Input 
+              value={skillInput}
+              onChange={(e) => setSkillInput(e.target.value)}
+              placeholder="e.g. JavaScript, Figma" 
+              onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), handleAddSkill())}
+            />
+            <Button type="button" onClick={handleAddSkill}>Add</Button>
+          </div>
+          <div className="flex flex-wrap gap-2 mt-2">
+            {skills?.map((skill) => (
+                <div key={skill} className="flex items-center gap-1 bg-secondary text-secondary-foreground rounded-full px-3 py-1 text-sm">
+                    {skill}
+                    <button type="button" onClick={() => handleRemoveSkill(skill)} className="rounded-full hover:bg-muted-foreground/20 p-0.5">
+                        <X className="h-3 w-3" />
+                    </button>
+                </div>
+            ))}
+          </div>
+          <FormMessage>{form.formState.errors.skills?.message}</FormMessage>
         </FormItem>
 
         <div className="grid md:grid-cols-3 gap-8">
@@ -307,10 +375,10 @@ export function InternshipForm({ internship }: InternshipFormProps) {
                 <FormItem>
                     <FormLabel>Compensation Details</FormLabel>
                     <FormControl>
-                    <Input placeholder="e.g. $20/hour, $3000/month stipend" {...field} />
+                    <Input placeholder="e.g. $20/hour, $3000-$4000/month stipend" {...field} />
                     </FormControl>
                     <FormDescription>
-                    Provide details about the payment for this internship.
+                    Provide details about the payment or range for this internship.
                     </FormDescription>
                     <FormMessage />
                 </FormItem>
@@ -326,3 +394,5 @@ export function InternshipForm({ internship }: InternshipFormProps) {
     </Form>
   );
 }
+
+    

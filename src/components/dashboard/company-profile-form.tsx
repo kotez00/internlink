@@ -19,10 +19,12 @@ import { CompanyProfile } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { useFirebase, setDocumentNonBlocking } from '@/firebase';
 import { doc } from 'firebase/firestore';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 
 const profileSchema = z.object({
   companyName: z.string().min(1, "Company name is required"),
   industry: z.string().min(1, "Industry is required"),
+  companySize: z.string().optional(),
   description: z.string().min(1, "Description is required"),
   missionStatement: z.string().optional(),
   cultureDescription: z.string().optional(),
@@ -43,6 +45,7 @@ export function CompanyProfileForm({ profile }: { profile: CompanyProfile }) {
     defaultValues: {
       companyName: profile.companyName || '',
       industry: profile.industry || '',
+      companySize: profile.companySize || '',
       description: profile.description || '',
       missionStatement: profile.missionStatement || '',
       cultureDescription: profile.cultureDescription || '',
@@ -104,6 +107,32 @@ export function CompanyProfileForm({ profile }: { profile: CompanyProfile }) {
                 )}
                 />
             </div>
+             <FormField
+                control={form.control}
+                name="companySize"
+                render={({ field }) => (
+                    <FormItem>
+                    <FormLabel>Company Size</FormLabel>
+                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <FormControl>
+                        <SelectTrigger>
+                            <SelectValue placeholder="Select company size" />
+                        </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                            <SelectItem value="1-10 employees">1-10 employees</SelectItem>
+                            <SelectItem value="11-50 employees">11-50 employees</SelectItem>
+                            <SelectItem value="51-200 employees">51-200 employees</SelectItem>
+                            <SelectItem value="201-500 employees">201-500 employees</SelectItem>
+                            <SelectItem value="501-1000 employees">501-1000 employees</SelectItem>
+                            <SelectItem value="1001-5000 employees">1001-5000 employees</SelectItem>
+                            <SelectItem value="5001+ employees">5001+ employees</SelectItem>
+                        </SelectContent>
+                    </Select>
+                    <FormMessage />
+                    </FormItem>
+                )}
+            />
              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <FormField
                 control={form.control}
@@ -243,3 +272,5 @@ export function CompanyProfileForm({ profile }: { profile: CompanyProfile }) {
     </Form>
   );
 }
+
+    

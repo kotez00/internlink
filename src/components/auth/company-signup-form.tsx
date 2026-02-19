@@ -77,6 +77,7 @@ export function CompanySignupForm() {
         userId: user.uid,
         companyName: values.companyName,
         industry: '', // Can be filled out in profile page
+        companySize: '',
         description: '', // Can be filled out in profile page
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
@@ -195,3 +196,5 @@ export function CompanySignupForm() {
     </Card>
   );
 }
+
+    

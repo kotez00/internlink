@@ -55,6 +55,7 @@ export type CompanyProfile = {
   userId: string;
   companyName: string;
   industry: string;
+  companySize?: string;
   description: string;
   websiteUrl?: string;
   logoUrl?: string;
@@ -72,8 +73,10 @@ export type InternshipPosting = {
   id: string;
   companyProfileId: string;
   title: string;
+  internshipType?: 'Full-time' | 'Part-time' | 'Contract';
   description: string;
   requirements: string[];
+  skills?: string[];
   responsibilities?: string;
   location: string;
   compensation?: string;
@@ -82,7 +85,6 @@ export type InternshipPosting = {
   postedDate: string;
   status: 'open' | 'closed' | 'filled';
   isPaid: boolean; // Simplified from compensation for UI
-  requiredSkillIds?: string[];
   applicationInstructions?: string;
   vacancies?: number;
   createdAt: string;
@@ -108,3 +110,5 @@ export type Skill = {
   name: string;
   description?: string;
 };
+
+    

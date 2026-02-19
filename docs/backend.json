@@ -316,6 +316,19 @@
           "type": "string",
           "description": "The industry in which the company primarily operates."
         },
+        "companySize": {
+          "type": "string",
+          "description": "The approximate number of employees in the company.",
+          "enum": [
+            "1-10 employees",
+            "11-50 employees",
+            "51-200 employees",
+            "201-500 employees",
+            "501-1000 employees",
+            "1001-5000 employees",
+            "5001+ employees"
+          ]
+        },
         "description": {
           "type": "string",
           "description": "A detailed description of the company, its mission, values, and offerings."
@@ -395,6 +408,15 @@
           "type": "string",
           "description": "The title of the internship position (e.g., 'Software Engineering Intern', 'Marketing Intern')."
         },
+        "internshipType": {
+          "type": "string",
+          "description": "The type of internship (e.g., Full-time, Part-time).",
+          "enum": [
+            "Full-time",
+            "Part-time",
+            "Contract"
+          ]
+        },
         "description": {
           "type": "string",
           "description": "A comprehensive description of the internship, including objectives and learning opportunities."
@@ -436,9 +458,9 @@
             "type": "string"
           }
         },
-        "requiredSkillIds": {
+        "skills": {
           "type": "array",
-          "description": "References to Skill entities that are highly desirable or mandatory for this internship. (Relationship: InternshipPosting N:N Skill)",
+          "description": "A list of key skills required for this internship.",
           "items": {
             "type": "string"
           }
@@ -769,3 +791,5 @@
     "reasoning": "The Firestore structure for InternLink is designed following the core principles of Authorization Independence, Structural Segregation, and consistent Access Modeling. This approach ensures robust security rules, simplifies debugging, and supports efficient querying (QAPs).\n\n**Authorization Independence (Denormalization Strategy):**\n1.  **User Profiles (Student & Company):** For both `StudentProfile` and `CompanyProfile`, the `userId` of the owning `User` is explicitly stored within the profile document. Furthermore, these profiles are stored in subcollections like `/users/{userId}/studentProfile` where the document ID of the profile is directly the `userId`. This makes ownership checks trivial and atomic (e.g., `allow read, write: if request.auth.uid == resource.data.userId;`).\n2.  **Nested User Data (Education, Experience):** `Education` and `Experience` documents are subcollections under a specific student's profile (e.g., `/users/{userId}/studentProfile/education/{educationId}`). Their `studentProfileId` (which is effectively the `userId`) explicitly links them to the student, allowing rules to derive ownership directly from the path and the `studentProfileId` field without needing to `get()` the parent `StudentProfile` document.\n3.  **Internship Postings:** `InternshipPosting` documents are placed in a top-level collection `/internship_postings/{internshipPostingId}` to facilitate broad discovery and listing. To ensure authorization independence for companies managing their postings, the `companyUserId` (the `userId` of the company's owner) is denormalized directly into each `InternshipPosting` document. This allows a company to securely create, update, or delete their specific postings based on `request.auth.uid == resource.data.companyUserId` without needing to `get()` the parent `CompanyProfile`.\n4.  **Internship Applications & Match Scores:** These entities represent interactions between a student and a company. To achieve authorization independence for both parties, `studentUserId` and `companyUserId` are denormalized into every `InternshipApplication` and `MatchScore` document. This allows students to access their own applications/scores (`request.auth.uid == resource.data.studentUserId`) and companies to access applications/scores related to their postings (`request.auth.uid == resource.data.companyUserId`), all without expensive and rules-breaking `get()` operations.\n5.  **Admin Roles:** Administrator privileges are managed via existence checks on a dedicated `/admin_roles/{userId}` collection. This is the simplest and most robust form of role-based access control (DBAC) as it avoids custom claims and `get()` calls.\n\n**QAPs (Queries as Authorization Primitives):**\n1.  **User-Owned Data:** The path-based structure for `/users/{userId}/...` inherently supports QAPs. A user can only query their own data by specifying their `uid` in the path, and rules enforce this by matching `request.auth.uid` to `{userId}` in the path.\n2.  **Global Data (Skills):** The `/skills` collection is publicly readable, supporting QAPs for listing all available skills for students and companies.\n3.  **Internship Postings:** Students can query (`list`) all `PUBLISHED` internship postings. Companies can query (`list`) *only their own* internship postings by filtering on the denormalized `companyUserId` field, ensuring that queries are constrained by ownership for writes and specific public statuses for reads.\n4.  **Internship Applications & Match Scores:** Students can query (`list`) *only their own* applications and match scores by filtering on the denormalized `studentUserId` field. Companies can query (`list`) applications and match scores *for their specific internship postings* by filtering on the denormalized `companyUserId` field. This ensures that `list` operations are secure and return only relevant, authorized data without client-side filtering.\n\n**Structural Segregation:**\n*   Separate collections for `skills`, `internship_postings`, `internship_applications`, and `match_scores` ensure homogeneous security postures. For example, all documents in `/skills` have the same access rules (public read, admin write). \n*   User-specific data is deeply nested under `/users/{userId}`, clearly segregating individual data ownership.\n\nThis design minimizes rule complexity, prevents security vulnerabilities related to hierarchical dependencies, and supports efficient, secure data access patterns essential for a scalable application."
   }
 }
+
+    
