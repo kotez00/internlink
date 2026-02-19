@@ -18,7 +18,7 @@ import { User } from '@/lib/types';
 import { UserNav } from '../layout/user-nav';
 import { Logo } from '../logo';
 import { cn } from '@/lib/utils';
-import { Sheet, SheetTrigger, SheetContent } from '@/components/ui/sheet';
+import { Sheet, SheetTrigger, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '@/components/ui/sheet';
 import { Button } from '../ui/button';
 
 interface SidebarNavProps {
@@ -100,6 +100,10 @@ export function SidebarNav({ user }: SidebarNavProps) {
               </Button>
             </SheetTrigger>
             <SheetContent side="left" className="flex flex-col p-0">
+              <SheetHeader className="sr-only">
+                <SheetTitle>Navigation Menu</SheetTitle>
+                <SheetDescription>Use the links to navigate the dashboard.</SheetDescription>
+              </SheetHeader>
               <div className="flex h-14 items-center border-b px-4 lg:h-[60px] lg:px-6">
                  <Logo />
               </div>

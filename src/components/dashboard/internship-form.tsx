@@ -197,7 +197,6 @@ export function InternshipForm({ internship }: InternshipFormProps) {
   }
   
   function onInvalidSubmit(errors: any) {
-    console.error("Form validation failed:", errors);
     toast({
       variant: 'destructive',
       title: 'Invalid Form Data',
