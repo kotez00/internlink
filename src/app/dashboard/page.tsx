@@ -10,6 +10,7 @@ import { User as AppUser, StudentProfile, CompanyProfile, InternshipApplication,
 import { StatCard } from '@/components/dashboard/stat-card';
 import { useMemo } from 'react';
 import { ApplicationStatusChart } from '@/components/dashboard/company/application-status-chart';
+import { ApplicationsOverTimeChart } from '@/components/dashboard/company/applications-over-time-chart';
 
 export default function DashboardPage() {
   const { user, firestore, isUserLoading } = useFirebase();
@@ -135,15 +136,26 @@ export default function DashboardPage() {
       </div>
 
       {userProfile.role === 'company' && companyApplications && companyApplications.length > 0 && (
-          <Card>
-              <CardHeader>
-                  <CardTitle>Application Funnel</CardTitle>
-                  <CardDescription>A breakdown of applicant statuses across all your postings.</CardDescription>
-              </CardHeader>
-              <CardContent className="pl-2">
-                  <ApplicationStatusChart data={applicationStatusData} />
-              </CardContent>
-          </Card>
+          <div className="grid gap-6 lg:grid-cols-2">
+            <Card>
+                <CardHeader>
+                    <CardTitle>Application Funnel</CardTitle>
+                    <CardDescription>A breakdown of applicant statuses across all your postings.</CardDescription>
+                </CardHeader>
+                <CardContent className="pl-2">
+                    <ApplicationStatusChart data={applicationStatusData} />
+                </CardContent>
+            </Card>
+            <Card>
+                <CardHeader>
+                    <CardTitle>Application Activity</CardTitle>
+                    <CardDescription>A summary of incoming applications over time.</CardDescription>
+                </CardHeader>
+                <CardContent className="pl-2">
+                    <ApplicationsOverTimeChart applications={companyApplications} />
+                </CardContent>
+            </Card>
+          </div>
       )}
       
       {isStudentProfileIncomplete && (
