@@ -1,0 +1,140 @@
+'use client';
+
+import { useDoc, useFirebase, useMemoFirebase } from '@/firebase';
+import { notFound, useParams } from 'next/navigation';
+import { doc } from 'firebase/firestore';
+import { StudentProfile, User as AppUser, Education, Experience } from '@/lib/types';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Briefcase, GraduationCap, Linkedin, Github, Globe, Mail, MapPin, Phone, Loader2 } from 'lucide-react';
+import Link from 'next/link';
+
+function EducationCard({ education }: { education: Education }) {
+    return (
+        <div className="flex gap-4">
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-muted">
+                <GraduationCap className="h-6 w-6" />
+            </div>
+            <div>
+                <h3 className="font-semibold">{education.institutionName}</h3>
+                <p className="text-sm text-muted-foreground">{education.degree} in {education.fieldOfStudy}</p>
+                <p className="text-xs text-muted-foreground">
+                    {new Date(education.startDate).getFullYear()} - {education.endDate ? new Date(education.endDate).getFullYear() : 'Present'}
+                </p>
+                {education.description && <p className="mt-2 text-sm">{education.description}</p>}
+            </div>
+        </div>
+    )
+}
+
+function ExperienceCard({ experience }: { experience: Experience }) {
+    return (
+        <div className="flex gap-4">
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-muted">
+                <Briefcase className="h-6 w-6" />
+            </div>
+            <div>
+                <h3 className="font-semibold">{experience.title}</h3>
+                <p className="text-sm text-muted-foreground">{experience.companyName} &middot; {experience.location}</p>
+                <p className="text-xs text-muted-foreground">
+                    {new Date(experience.startDate).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })} - {experience.endDate ? new Date(experience.endDate).toLocaleDateString('en-US', { month: 'short', year: 'numeric' }) : 'Present'}
+                </p>
+                <p className="mt-2 text-sm whitespace-pre-wrap">{experience.description}</p>
+            </div>
+        </div>
+    )
+}
+
+export default function StudentProfileViewPage() {
+    const params = useParams();
+    const studentId = params.id as string;
+    const { firestore } = useFirebase();
+
+    const studentUserRef = useMemoFirebase(() => studentId ? doc(firestore, 'users', studentId) : null, [firestore, studentId]);
+    const { data: studentUser, isLoading: isUserLoading } = useDoc<AppUser>(studentUserRef);
+    
+    const studentProfileRef = useMemoFirebase(() => studentId ? doc(firestore, 'users', studentId, 'studentProfile', studentId) : null, [firestore, studentId]);
+    const { data: studentProfile, isLoading: isProfileLoading } = useDoc<StudentProfile>(studentProfileRef);
+    
+    const isLoading = isUserLoading || isProfileLoading;
+
+    if (isLoading) {
+        return <div className="flex h-full items-center justify-center"><Loader2 className="h-8 w-8 animate-spin" /></div>;
+    }
+
+    if (!studentUser || !studentProfile) {
+        return notFound();
+    }
+    
+    const getInitials = (name: string) => name?.split(' ').map(n => n[0]).join('').toUpperCase() || '';
+
+    return (
+        <div className="container mx-auto max-w-4xl space-y-8 p-4">
+            {/* Header Section */}
+            <header className="flex flex-col items-center gap-6 text-center sm:flex-row sm:text-left">
+                <Avatar className="h-24 w-24 border-4 border-primary">
+                    <AvatarImage src={studentProfile.profileImageUrl} alt={studentUser.name} />
+                    <AvatarFallback className="text-3xl">{getInitials(studentUser.name)}</AvatarFallback>
+                </Avatar>
+                <div className="w-full space-y-1">
+                    <h1 className="font-headline text-4xl font-bold">{studentUser.name}</h1>
+                    <p className="text-xl text-muted-foreground">{studentProfile.headline}</p>
+                    {studentProfile.location && (
+                        <p className="flex items-center justify-center gap-2 text-muted-foreground sm:justify-start">
+                            <MapPin className="h-4 w-4" /> {studentProfile.location}
+                        </p>
+                    )}
+                </div>
+            </header>
+
+            {/* Contact Links */}
+             <div className="flex flex-wrap justify-center gap-4 text-muted-foreground sm:justify-start">
+                {studentUser.email && <Link href={`mailto:${studentUser.email}`} className="flex items-center gap-2 hover:text-primary"><Mail className="h-4 w-4" /> Email</Link>}
+                {studentProfile.contactNumber && <span className="flex items-center gap-2"><Phone className="h-4 w-4" /> {studentProfile.contactNumber}</span>}
+                {studentProfile.linkedinProfileUrl && <Link href={studentProfile.linkedinProfileUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 hover:text-primary"><Linkedin className="h-4 w-4" /> LinkedIn</Link>}
+                {studentProfile.githubProfileUrl && <Link href={studentProfile.githubProfileUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 hover:text-primary"><Github className="h-4 w-4" /> GitHub</Link>}
+                {studentProfile.portfolioUrl && <Link href={studentProfile.portfolioUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 hover:text-primary"><Globe className="h-4 w-4" /> Portfolio</Link>}
+            </div>
+
+            {/* Summary */}
+            {studentProfile.summary && (
+                <Card>
+                    <CardHeader><CardTitle className="font-headline">About</CardTitle></CardHeader>
+                    <CardContent><p className="whitespace-pre-wrap">{studentProfile.summary}</p></CardContent>
+                </Card>
+            )}
+
+            {/* Skills */}
+            {studentProfile.skills && studentProfile.skills.length > 0 && (
+                 <Card>
+                    <CardHeader><CardTitle className="font-headline">Skills</CardTitle></CardHeader>
+                    <CardContent className="flex flex-wrap gap-2">
+                        {studentProfile.skills.map(skill => <Badge key={skill} variant="secondary">{skill}</Badge>)}
+                    </CardContent>
+                </Card>
+            )}
+
+            {/* Experience */}
+            {studentProfile.experience && studentProfile.experience.length > 0 && (
+                <Card>
+                    <CardHeader><CardTitle className="font-headline">Experience</CardTitle></CardHeader>
+                    <CardContent className="space-y-6">
+                        {studentProfile.experience.map((exp, index) => <ExperienceCard key={index} experience={exp} />)}
+                    </CardContent>
+                </Card>
+            )}
+
+            {/* Education */}
+            {studentProfile.education && studentProfile.education.length > 0 && (
+                 <Card>
+                    <CardHeader><CardTitle className="font-headline">Education</CardTitle></CardHeader>
+                    <CardContent className="space-y-6">
+                        {studentProfile.education.map((edu, index) => <EducationCard key={index} education={edu} />)}
+                    </CardContent>
+                </Card>
+            )}
+
+        </div>
+    );
+}

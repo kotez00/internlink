@@ -25,6 +25,7 @@ import { User as AppUser, InternshipApplication, StudentProfile } from "@/lib/ty
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { useToast } from "@/hooks/use-toast"
 import { cn } from "@/lib/utils"
+import { useRouter } from "next/navigation"
 
 const statusConfig: Record<InternshipApplication['status'], { label: string; color: string; }> = {
     submitted: { label: 'Submitted', color: 'bg-blue-500' },
@@ -38,6 +39,7 @@ const statusConfig: Record<InternshipApplication['status'], { label: string; col
 function ApplicantRow({ application }: { application: InternshipApplication }) {
     const { firestore } = useFirebase();
     const { toast } = useToast();
+    const router = useRouter();
 
     const studentUserRef = useMemoFirebase(() => doc(firestore, 'users', application.studentUserId), [firestore, application.studentUserId]);
     const { data: studentUser, isLoading: isUserLoading } = useDoc<AppUser>(studentUserRef);
@@ -52,6 +54,10 @@ function ApplicantRow({ application }: { application: InternshipApplication }) {
             title: "Status Updated",
             description: `${studentUser?.name || 'Applicant'}'s status set to ${newStatus}.`
         });
+    };
+
+    const viewProfile = () => {
+        router.push(`/dashboard/profile/${application.studentUserId}`);
     };
     
     if (isUserLoading || isProfileLoading) {
@@ -110,7 +116,7 @@ function ApplicantRow({ application }: { application: InternshipApplication }) {
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
                         <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                        <DropdownMenuItem disabled>View Profile</DropdownMenuItem>
+                        <DropdownMenuItem onSelect={viewProfile} className="cursor-pointer">View Profile</DropdownMenuItem>
                         <DropdownMenuSeparator />
                         <DropdownMenuLabel>Update Status</DropdownMenuLabel>
                         <DropdownMenuItem onSelect={() => handleStatusUpdate('reviewed')} disabled={application.status === 'reviewed'}>
