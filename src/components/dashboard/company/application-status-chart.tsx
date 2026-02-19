@@ -7,8 +7,6 @@ import {
   ChartTooltip,
   ChartTooltipContent,
 } from '@/components/ui/chart';
-import { Skeleton } from '@/components/ui/skeleton';
-import { useState, useEffect } from 'react';
 
 const chartConfig = {
   count: {
@@ -22,16 +20,6 @@ interface ApplicationStatusChartProps {
 }
 
 export function ApplicationStatusChart({ data }: ApplicationStatusChartProps) {
-  const [isClient, setIsClient] = useState(false);
-
-  useEffect(() => {
-    setIsClient(true);
-  }, []);
-
-  if (!isClient) {
-    return <Skeleton className="h-[250px] w-full" />;
-  }
-
   return (
     <ChartContainer config={chartConfig} className="h-[250px] w-full">
         <BarChart data={data} accessibilityLayer>

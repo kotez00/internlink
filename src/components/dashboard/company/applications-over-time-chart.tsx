@@ -7,10 +7,9 @@ import {
   ChartTooltip,
   ChartTooltipContent,
 } from '@/components/ui/chart';
-import { useMemo, useState, useEffect } from 'react';
+import { useMemo } from 'react';
 import { InternshipApplication } from '@/lib/types';
 import { format, parseISO, startOfDay } from 'date-fns';
-import { Skeleton } from '@/components/ui/skeleton';
 
 const chartConfig = {
   applications: {
@@ -24,12 +23,6 @@ interface ApplicationsOverTimeChartProps {
 }
 
 export function ApplicationsOverTimeChart({ applications }: ApplicationsOverTimeChartProps) {
-  const [isClient, setIsClient] = useState(false);
-
-  useEffect(() => {
-    setIsClient(true);
-  }, []);
-
   const data = useMemo(() => {
     if (!applications || applications.length === 0) return [];
 
@@ -52,10 +45,6 @@ export function ApplicationsOverTimeChart({ applications }: ApplicationsOverTime
     }));
 
   }, [applications]);
-
-  if (!isClient) {
-    return <Skeleton className="h-[250px] w-full" />;
-  }
 
   if (data.length <= 1) {
     return (
