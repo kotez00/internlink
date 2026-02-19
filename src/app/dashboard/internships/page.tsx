@@ -9,13 +9,20 @@ import Link from 'next/link';
 import { PlusCircle, Loader2 } from 'lucide-react';
 import { collection, query, where, doc } from 'firebase/firestore';
 import { InternshipPosting, User } from '@/lib/types';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
 
 export default function InternshipsPage() {
   const searchParams = useSearchParams();
   const { user, firestore, isUserLoading } = useFirebase();
   const [queryValue, setQueryValue] = useState(searchParams.get('query') || '');
   const [searchQuery, setSearchQuery] = useState(searchParams.get('query') || '');
+
+  // New states for filters
+  const [locationFilter, setLocationFilter] = useState<string>('');
+  const [isPaidFilter, setIsPaidFilter] = useState<boolean>(false);
 
   const userDocRef = useMemoFirebase(() => (user ? doc(firestore, 'users', user.uid) : null), [user, firestore]);
   const { data: userProfile, isLoading: isProfileLoading } = useDoc<User>(userDocRef);
@@ -28,7 +35,8 @@ export default function InternshipsPage() {
     if (userProfile.role === 'company') {
       return query(internshipsCollectionRef, where('companyProfileId', '==', user.uid));
     }
-    // For student and admin, fetch all and filter client-side for search
+    // For student and admin, fetch all and filter client-side for now.
+    // A more advanced solution would use a dedicated search service like Algolia or backend filtering.
     return internshipsCollectionRef;
   }, [internshipsCollectionRef, userProfile, user]);
 
@@ -36,28 +44,53 @@ export default function InternshipsPage() {
 
   const [filteredInternships, setFilteredInternships] = useState<InternshipPosting[] | null>(null);
 
+  // Memoize unique locations from all internships
+  const uniqueLocations = useMemo(() => {
+    if (!internships) return [];
+    const locations = internships.map(i => i.location);
+    return [...new Set(locations)].sort();
+  }, [internships]);
+
   useEffect(() => {
     if (internships) {
-      if (searchQuery && userProfile?.role === 'student') {
-        setFilteredInternships(
-          internships.filter(
-            (internship) =>
-              internship.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-              internship.description.toLowerCase().includes(searchQuery.toLowerCase())
-          )
-        );
-      } else {
-        setFilteredInternships(internships);
-      }
+        let results = internships;
+
+        if (userProfile?.role === 'student') {
+            // Filter by search query
+            if (searchQuery) {
+                results = results.filter(
+                    (internship) =>
+                    internship.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                    internship.description.toLowerCase().includes(searchQuery.toLowerCase())
+                );
+            }
+            // Filter by location
+            if (locationFilter) {
+                results = results.filter(internship => internship.location === locationFilter);
+            }
+            // Filter by paid status
+            if (isPaidFilter) {
+                results = results.filter(internship => internship.isPaid);
+            }
+        }
+        
+        setFilteredInternships(results);
     } else {
       setFilteredInternships(null);
     }
-  }, [internships, searchQuery, userProfile?.role]);
+  }, [internships, searchQuery, locationFilter, isPaidFilter, userProfile?.role]);
 
   const handleSearchSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setSearchQuery(queryValue);
   };
+
+  const clearFilters = () => {
+    setQueryValue('');
+    setSearchQuery('');
+    setLocationFilter('');
+    setIsPaidFilter(false);
+  }
   
   const isLoading = isUserLoading || isProfileLoading || internshipsLoading;
 
@@ -84,33 +117,58 @@ export default function InternshipsPage() {
   if (userProfile.role === 'student') {
     return (
       <div className="space-y-6">
-        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+        <div className="space-y-4">
             <h1 className="font-headline text-3xl font-bold tracking-tight">
             Available Internships
             </h1>
-            <form onSubmit={handleSearchSubmit} className="w-full md:w-1/2">
-                <Input type="search" placeholder="Search internships..." value={queryValue} onChange={(e) => setQueryValue(e.target.value)} name="query" className="w-full" />
-            </form>
+            <div className="p-4 border rounded-lg bg-card space-y-4">
+                <form onSubmit={handleSearchSubmit} className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
+                    <div className="sm:col-span-2 lg:col-span-4">
+                        <Label htmlFor="search-query">Search by keyword</Label>
+                        <Input id="search-query" type="search" placeholder="Search by title, skill, or company..." value={queryValue} onChange={(e) => setQueryValue(e.target.value)} name="query" />
+                    </div>
+                    <div className="grid gap-1.5">
+                        <Label>Location</Label>
+                        <Select value={locationFilter} onValueChange={setLocationFilter}>
+                            <SelectTrigger>
+                                <SelectValue placeholder="All Locations" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="">All Locations</SelectItem>
+                                {uniqueLocations.map(loc => <SelectItem key={loc} value={loc}>{loc}</SelectItem>)}
+                            </SelectContent>
+                        </Select>
+                    </div>
+                    <div className="flex items-center space-x-2 pt-6">
+                        <Switch id="paid-only" checked={isPaidFilter} onCheckedChange={setIsPaidFilter} />
+                        <Label htmlFor="paid-only">Show paid only</Label>
+                    </div>
+                    <Button type="submit" className="w-full">Search</Button>
+                    <Button type="button" variant="ghost" className="w-full" onClick={clearFilters}>Clear Filters</Button>
+                </form>
+            </div>
         </div>
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {filteredInternships?.map((internship) => (
+          {filteredInternships && filteredInternships.length > 0 && filteredInternships.map((internship) => (
             <InternshipCard
               key={internship.id}
               internship={internship}
             />
           ))}
-           {filteredInternships?.length === 0 && (
-            <div className="text-center text-muted-foreground col-span-full mt-8">
-              No internships found matching your search.
-            </div>
-          )}
         </div>
+        {filteredInternships?.length === 0 && (
+            <div className="text-center text-muted-foreground col-span-full mt-8 rounded-lg border border-dashed py-12">
+                <h2 className="text-xl font-semibold">No Internships Found</h2>
+                <p>Try adjusting your search filters to find more opportunities.</p>
+            </div>
+        )}
       </div>
     );
   }
 
   if (userProfile.role === 'company') {
-    const companyInternships = filteredInternships;
+    // Company users see their own internships, without student filters.
+    const companyInternships = internships;
 
     return (
       <div className="space-y-6">
@@ -124,16 +182,18 @@ export default function InternshipsPage() {
             </Button>
         </div>
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {companyInternships?.map((internship) => (
-            <InternshipCard
-              key={internship.id}
-              internship={internship}
-              showManageButton={true}
-            />
-          ))}
-          {companyInternships?.length === 0 && (
-            <div className="text-center text-muted-foreground col-span-full mt-8">
-              You haven't posted any internships yet.
+          {companyInternships && companyInternships.length > 0 ? (
+            companyInternships.map((internship) => (
+              <InternshipCard
+                key={internship.id}
+                internship={internship}
+                showManageButton={true}
+              />
+            ))
+          ) : (
+            <div className="text-center text-muted-foreground col-span-full mt-8 rounded-lg border border-dashed py-12">
+              <h2 className="text-xl font-semibold">No Internships Posted</h2>
+              <p>You haven't posted any internships yet. Click "Post Internship" to get started.</p>
             </div>
           )}
         </div>
