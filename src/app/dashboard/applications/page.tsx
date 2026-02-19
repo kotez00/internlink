@@ -17,7 +17,7 @@ export default function ApplicationsPage() {
     if (!user) return null;
     return query(
         applicationsCollectionRef, 
-        where('studentUserId', '==', user.uid),
+        where('_authorizedUsers', 'array-contains', user.uid),
         orderBy('applicationDate', 'desc')
     );
   }, [applicationsCollectionRef, user]);

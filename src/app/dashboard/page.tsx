@@ -26,7 +26,7 @@ export default function DashboardPage() {
   const applicationsCollectionRef = useMemoFirebase(() => collection(firestore, 'internship_applications'), [firestore]);
   const studentApplicationsQuery = useMemoFirebase(() => {
       if (!user || userProfile?.role !== 'student') return null;
-      return query(applicationsCollectionRef, where('studentUserId', '==', user.uid));
+      return query(applicationsCollectionRef, where('_authorizedUsers', 'array-contains', user.uid));
   }, [applicationsCollectionRef, user, userProfile]);
   const { data: studentApplications, isLoading: isLoadingStudentApps } = useCollection<InternshipApplication>(studentApplicationsQuery);
 
@@ -39,7 +39,7 @@ export default function DashboardPage() {
 
   const companyApplicationsQuery = useMemoFirebase(() => {
       if (!user || userProfile?.role !== 'company') return null;
-      return query(applicationsCollectionRef, where('companyUserId', '==', user.uid));
+      return query(applicationsCollectionRef, where('_authorizedUsers', 'array-contains', user.uid));
   }, [applicationsCollectionRef, user, userProfile]);
   const { data: companyApplications, isLoading: isLoadingCompanyApps } = useCollection<InternshipApplication>(companyApplicationsQuery);
 

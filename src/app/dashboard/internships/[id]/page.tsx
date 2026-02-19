@@ -43,7 +43,7 @@ export default function InternshipDetailPage() {
       if (!user || !internshipId) return null;
       return query(
           applicationsCollectionRef,
-          where('studentUserId', '==', user.uid),
+          where('_authorizedUsers', 'array-contains', user.uid),
           where('internshipPostingId', '==', internshipId)
       );
   }, [applicationsCollectionRef, user, internshipId]);

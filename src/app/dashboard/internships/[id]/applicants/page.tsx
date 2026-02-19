@@ -21,7 +21,7 @@ export default function ApplicantsPage() {
         // This query is now secure and verifiable by Firestore rules
         return query(
             applicationsCollectionRef, 
-            where('companyUserId', '==', user.uid),
+            where('_authorizedUsers', 'array-contains', user.uid),
             where('internshipPostingId', '==', internshipId)
         );
     }, [applicationsCollectionRef, internshipId, user]);
