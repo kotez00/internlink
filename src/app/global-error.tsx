@@ -1,3 +1,4 @@
+
 'use client'
 
 import { Button } from '@/components/ui/button'
@@ -35,12 +36,11 @@ export default function GlobalError({
             <CardHeader>
               <div className="mx-auto">
                 <Image
-                  src="https://picsum.photos/seed/error/128/128"
+                  src="/assets/failed.png"
                   alt="Error illustration"
                   width={128}
                   height={128}
                   className="rounded-lg"
-                  data-ai-hint="error illustration"
                 />
               </div>
               <CardTitle className="mt-4 font-headline text-2xl">
