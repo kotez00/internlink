@@ -7,8 +7,10 @@ import { StudentProfile, User as AppUser, Education, Experience } from '@/lib/ty
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Briefcase, GraduationCap, Linkedin, Github, Globe, Mail, MapPin, Phone, Loader2 } from 'lucide-react';
+import { Briefcase, GraduationCap, Linkedin, Github, Globe, Mail, MapPin, Phone, Loader2, AlertTriangle } from 'lucide-react';
 import Link from 'next/link';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
 
 function EducationCard({ education }: { education: Education }) {
     return (
@@ -52,15 +54,38 @@ export default function StudentProfileViewPage() {
     const { firestore } = useFirebase();
 
     const studentUserRef = useMemoFirebase(() => studentId ? doc(firestore, 'users', studentId) : null, [firestore, studentId]);
-    const { data: studentUser, isLoading: isUserLoading } = useDoc<AppUser>(studentUserRef);
+    const { data: studentUser, isLoading: isUserLoading, error: userError } = useDoc<AppUser>(studentUserRef);
     
     const studentProfileRef = useMemoFirebase(() => studentId ? doc(firestore, 'users', studentId, 'studentProfile', studentId) : null, [firestore, studentId]);
-    const { data: studentProfile, isLoading: isProfileLoading } = useDoc<StudentProfile>(studentProfileRef);
+    const { data: studentProfile, isLoading: isProfileLoading, error: profileError } = useDoc<StudentProfile>(studentProfileRef);
     
     const isLoading = isUserLoading || isProfileLoading;
 
     if (isLoading) {
         return <div className="flex h-full items-center justify-center"><Loader2 className="h-8 w-8 animate-spin" /></div>;
+    }
+
+    if (userError || profileError) {
+        return (
+            <div className="container mx-auto max-w-4xl p-4">
+                <Alert variant="destructive">
+                    <AlertTriangle className="h-4 w-4" />
+                    <AlertTitle>Error Loading Profile</AlertTitle>
+                    <AlertDescription>
+                        We couldn't load this profile due to an error. This is often caused by a permissions issue.
+                        {(userError || profileError) && (
+                            <pre className="mt-4 whitespace-pre-wrap rounded-md bg-muted p-4 font-mono text-xs">
+                                {userError?.message}
+                                {profileError?.message}
+                            </pre>
+                        )}
+                        <Button asChild variant="outline" className="mt-4">
+                            <Link href="/dashboard/applicants">Back to Applicants</Link>
+                        </Button>
+                    </AlertDescription>
+                </Alert>
+            </div>
+        );
     }
 
     if (!studentUser || !studentProfile) {
