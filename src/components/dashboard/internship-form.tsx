@@ -111,7 +111,7 @@ export function InternshipForm({ internship }: InternshipFormProps) {
   };
 
 
-  async function onSubmit(values: z.infer<typeof formSchema>) {
+  function onSubmit(values: z.infer<typeof formSchema>) {
     if (!user || !firestore) {
       toast({
         variant: 'destructive',
@@ -123,43 +123,40 @@ export function InternshipForm({ internship }: InternshipFormProps) {
     
     setIsSubmitting(true);
 
-    try {
-      if (internship) {
-          const internshipRef = doc(firestore, 'internship_postings', internship.id);
-          const updatePayload = {
-              ...values,
-              updatedAt: new Date().toISOString(),
-          };
-          await updateDoc(internshipRef, updatePayload);
-      } else {
-          const internshipsCollection = collection(firestore, 'internship_postings');
-          const createPayload = {
-              ...values,
-              companyProfileId: user.uid,
-              status: 'open' as const,
-              postedDate: new Date().toISOString(),
-              updatedAt: new Date().toISOString(),
-              createdAt: new Date().toISOString(),
-          };
-          await addDoc(internshipsCollection, createPayload);
-      }
-
-      toast({
-        title: internship ? 'Internship Updated' : 'Internship Posted',
-        description: 'Your internship listing has been saved.',
-      });
-      router.push('/dashboard/internships');
-      router.refresh();
-    } catch (error) {
+    const submissionPromise = internship
+      ? updateDoc(doc(firestore, 'internship_postings', internship.id), {
+          ...values,
+          updatedAt: new Date().toISOString(),
+        })
+      : addDoc(collection(firestore, 'internship_postings'), {
+          ...values,
+          companyProfileId: user.uid,
+          status: 'open' as const,
+          postedDate: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+          createdAt: new Date().toISOString(),
+        });
+    
+    submissionPromise
+      .then(() => {
+        toast({
+          title: internship ? 'Internship Updated' : 'Internship Posted',
+          description: 'Your internship listing has been saved.',
+        });
+        router.push('/dashboard/internships');
+        router.refresh();
+      })
+      .catch((error) => {
         console.error("Internship form submission error:", error);
         toast({
             variant: 'destructive',
             title: 'Submission Failed',
             description: error instanceof Error ? error.message : 'An unknown error occurred. Please try again.',
         });
-    } finally {
+      })
+      .finally(() => {
         setIsSubmitting(false);
-    }
+      });
   }
 
   return (
@@ -394,5 +391,3 @@ export function InternshipForm({ internship }: InternshipFormProps) {
     </Form>
   );
 }
-
-    
