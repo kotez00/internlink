@@ -50,7 +50,7 @@ export default function DashboardLayout({
   if (isLoading || !user) {
     return (
       <div className="flex h-screen items-center justify-center">
-        <Logo />
+        <Logo imageClassName="h-16" />
         <p className="ml-4 animate-pulse">Loading dashboard...</p>
       </div>
     );
@@ -69,7 +69,7 @@ export default function DashboardLayout({
     }
      return (
       <div className="flex h-screen items-center justify-center">
-        <Logo />
+        <Logo imageClassName="h-16" />
         <p className="ml-4 animate-pulse">Finalizing setup...</p>
       </div>
     );

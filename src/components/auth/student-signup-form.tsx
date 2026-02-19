@@ -104,7 +104,7 @@ export function StudentSignupForm() {
   return (
     <Card className="w-full max-w-md">
       <CardHeader className="space-y-2 text-center">
-        <Logo className="justify-center" />
+        <Logo className="justify-center" imageClassName="h-16" />
         <CardTitle className="text-2xl font-headline">Create a Student Account</CardTitle>
         <CardDescription>Start your journey to find the perfect internship.</CardDescription>
       </CardHeader>

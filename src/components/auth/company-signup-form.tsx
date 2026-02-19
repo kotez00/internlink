@@ -100,7 +100,7 @@ export function CompanySignupForm() {
   return (
     <Card className="w-full max-w-md">
       <CardHeader className="space-y-2 text-center">
-        <Logo className="justify-center" />
+        <Logo className="justify-center" imageClassName="h-16" />
         <CardTitle className="text-2xl font-headline">Create a Company Account</CardTitle>
         <CardDescription>Start hiring top talent and interns for your team.</CardDescription>
       </CardHeader>

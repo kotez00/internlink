@@ -96,7 +96,7 @@ export function LoginForm() {
   return (
     <Card className="w-full max-w-md">
         <CardHeader className="space-y-2 text-center">
-            <Logo className="justify-center" />
+            <Logo className="justify-center" imageClassName="h-16" />
             <CardTitle className="text-2xl font-headline">Welcome Back</CardTitle>
             <CardDescription>Enter your credentials to access your account.</CardDescription>
         </CardHeader>

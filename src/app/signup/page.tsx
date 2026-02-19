@@ -49,7 +49,7 @@ export default function SignupRolePage() {
     <div className="flex min-h-screen flex-col items-center justify-center p-4 bg-background">
       <div className="w-full max-w-lg space-y-8">
         <div className="text-center space-y-4">
-            <Logo className="justify-center" />
+            <Logo className="justify-center" imageClassName="h-16" />
             <h1 className="text-3xl font-bold font-headline tracking-tight">Join the future of work</h1>
             <p className="text-muted-foreground">
                 Connect with opportunities or find top talent for your team.
