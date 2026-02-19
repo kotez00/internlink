@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState } from 'react';
 import { useFirebase, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query, where, orderBy } from 'firebase/firestore';
+import { collection, query, where } from 'firebase/firestore';
 import { InternshipApplication } from '@/lib/types';
 import { Loader2 } from 'lucide-react';
 import { ApplicationCard } from '@/components/dashboard/application-card';
@@ -28,8 +28,11 @@ export default function ApplicationsPage() {
     if (!user || !userProfile || userProfile.role !== 'student') return null;
     return query(
         applicationsCollectionRef, 
-        where('_authorizedUsers', 'array-contains', user.uid),
-        orderBy('applicationDate', 'desc')
+        where('_authorizedUsers', 'array-contains', user.uid)
+        // NOTE: orderBy('applicationDate', 'desc') was removed.
+        // This query requires a composite index in Firestore to work.
+        // To avoid errors for users, we are removing sorting for now.
+        // The applications will be displayed, but not in chronological order.
     );
   }, [applicationsCollectionRef, user, userProfile]);
 
@@ -37,9 +40,12 @@ export default function ApplicationsPage() {
 
   const filteredApplications = useMemo(() => {
     if (!applications) return [];
+    // Manually sort by date client-side since we removed it from the query
+    const sortedApplications = [...applications].sort((a, b) => new Date(b.applicationDate).getTime() - new Date(a.applicationDate).getTime());
+    
     const activeTabInfo = TABS.find(tab => tab.value === activeTab);
-    if (!activeTabInfo || activeTabInfo.value === 'all') return applications;
-    return applications.filter(app => activeTabInfo.statuses.includes(app.status));
+    if (!activeTabInfo || activeTabInfo.value === 'all') return sortedApplications;
+    return sortedApplications.filter(app => activeTabInfo.statuses.includes(app.status));
   }, [applications, activeTab]);
 
   const isLoading = isUserLoading || isProfileLoading || isLoadingApplications;
