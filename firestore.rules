@@ -74,6 +74,14 @@ service cloud.firestore {
     }
     
     /**
+     * Checks if the requesting user has the 'company' role.
+     * This involves one 'get' call in the rule evaluation.
+     */
+    function isCompany() {
+        return isSignedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'company';
+    }
+
+    /**
      * Checks for admin role on an existing document operation.
      */
     function isExistingAdmin() {
@@ -114,7 +122,7 @@ service cloud.firestore {
      * @principle Restricts access to a user's own data tree, while allowing public profile reads.
      */
     match /users/{userId} {
-      allow get: if isSignedIn();
+      allow get: if isOwner(userId) || isAdmin() || isCompany();
       allow list: if false;
       allow create: if isOwner(userId) && request.resource.data.id == userId;
       allow update: if isOwner(userId);
@@ -129,7 +137,8 @@ service cloud.firestore {
        * @principle Allows public profile discovery while enforcing ownership for writes.
        */
       match /studentProfile/{profileId} {
-        allow get, list: if isSignedIn();
+        allow get: if isOwner(userId) || isAdmin() || isCompany();
+        allow list: if isOwner(userId);
         allow create: if isOwner(userId) && profileId == userId && request.resource.data.userId == userId;
         allow update: if isOwner(userId) && request.resource.data.userId == resource.data.userId;
         allow delete: if isOwner(userId);
