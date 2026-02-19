@@ -21,8 +21,8 @@ import { useToast } from '@/hooks/use-toast';
 import { useState } from 'react';
 import { CalendarIcon, X } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useFirebase, addDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase';
-import { collection, doc } from 'firebase/firestore';
+import { useFirebase } from '@/firebase';
+import { collection, doc, addDoc, updateDoc } from 'firebase/firestore';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
@@ -91,7 +91,14 @@ export function InternshipForm({ internship }: InternshipFormProps) {
   };
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
-    if (!user || !firestore) return;
+    if (!user || !firestore) {
+      toast({
+        variant: 'destructive',
+        title: 'Authentication Error',
+        description: 'You must be logged in to post an internship.',
+      });
+      return;
+    }
 
     try {
       if (internship) {
@@ -100,7 +107,7 @@ export function InternshipForm({ internship }: InternshipFormProps) {
               ...values,
               updatedAt: new Date().toISOString(),
           };
-          await updateDocumentNonBlocking(internshipRef, updatePayload);
+          await updateDoc(internshipRef, updatePayload);
       } else {
           const internshipsCollection = collection(firestore, 'internship_postings');
           const createPayload = {
@@ -111,19 +118,21 @@ export function InternshipForm({ internship }: InternshipFormProps) {
               updatedAt: new Date().toISOString(),
               createdAt: new Date().toISOString(),
           };
-          await addDocumentNonBlocking(internshipsCollection, createPayload);
+          await addDoc(internshipsCollection, createPayload);
       }
 
       toast({
         title: internship ? 'Internship Updated' : 'Internship Posted',
-        description: 'Your internship listing is now live.',
+        description: 'Your internship listing has been saved.',
       });
       router.push('/dashboard/internships');
+      router.refresh();
     } catch (error) {
+        console.error("Internship form submission error:", error);
         toast({
             variant: 'destructive',
             title: 'Submission Failed',
-            description: 'Could not save the internship. Please check the form for errors and try again.',
+            description: error instanceof Error ? error.message : 'An unknown error occurred. Please try again.',
         });
     }
   }
