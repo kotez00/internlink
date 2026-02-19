@@ -2,7 +2,7 @@
 
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { CompanyProfile, InternshipApplication, InternshipPosting } from '@/lib/types';
+import { InternshipApplication, InternshipPosting } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { useDoc, useFirestore, useMemoFirebase } from '@/firebase';
 import { doc } from 'firebase/firestore';
@@ -34,19 +34,13 @@ export function ApplicationCard({ application }: ApplicationCardProps) {
   );
   const { data: internship, isLoading: isLoadingInternship } = useDoc<InternshipPosting>(internshipRef);
 
-  const companyProfileRef = useMemoFirebase(() => 
-    internship ? doc(firestore, 'users', internship.companyProfileId, 'companyProfile', internship.companyProfileId) : null,
-    [firestore, internship]
-  );
-  const { data: company, isLoading: isLoadingCompany } = useDoc<CompanyProfile>(companyProfileRef);
-
-  const getInitials = (name: string) => {
+  const getInitials = (name?: string) => {
     return name ? name.split(' ').map(n => n[0]).join('').toUpperCase() : '';
   }
   
   const currentStatus = statusConfig[application.status];
 
-  if (isLoadingInternship || isLoadingCompany) {
+  if (isLoadingInternship) {
     return (
         <Card>
             <CardHeader className="flex-row gap-4 items-center">
@@ -67,12 +61,12 @@ export function ApplicationCard({ application }: ApplicationCardProps) {
     );
   }
 
-  if (!internship || !company) {
+  if (!internship) {
       return (
           <Card>
               <CardHeader>
                   <CardTitle>Application Data Missing</CardTitle>
-                  <CardDescription>The internship or company associated with this application could not be found.</CardDescription>
+                  <CardDescription>The internship associated with this application could not be found.</CardDescription>
               </CardHeader>
           </Card>
       )
@@ -82,12 +76,12 @@ export function ApplicationCard({ application }: ApplicationCardProps) {
     <Card>
         <CardHeader className="flex-row gap-4 items-start">
             <Avatar className="h-12 w-12">
-                <AvatarImage src={company?.logoUrl} alt={company?.companyName} />
-                <AvatarFallback>{company ? getInitials(company.companyName) : 'C'}</AvatarFallback>
+                <AvatarImage src={internship.companyLogoUrl} alt={internship.companyName || ''} />
+                <AvatarFallback>{internship.companyName ? getInitials(internship.companyName) : 'C'}</AvatarFallback>
             </Avatar>
             <div className="flex-1">
                 <CardTitle className="font-headline text-lg">{internship.title}</CardTitle>
-                <CardDescription className="flex items-center gap-2"><Building className="h-4 w-4" />{company.companyName}</CardDescription>
+                <CardDescription className="flex items-center gap-2"><Building className="h-4 w-4" />{internship.companyName || 'A Company'}</CardDescription>
             </div>
             <Badge variant="secondary" className="flex items-center gap-1.5">
                 <div className={cn("h-2 w-2 rounded-full", currentStatus.color)}></div>

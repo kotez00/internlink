@@ -44,7 +44,7 @@ export default function InternshipDetailPage() {
   const hasApplied = existingApplications && existingApplications.length > 0;
 
   const handleApply = () => {
-    if (!user || !internship) return;
+    if (!user || !internship || !internship.companyProfileId) return;
     setIsApplying(true);
 
     const applicationPayload = {
@@ -110,7 +110,7 @@ export default function InternshipDetailPage() {
       <div className="md:col-span-2 space-y-6">
         <div className="space-y-2">
             <h1 className="font-headline text-4xl font-bold">{internship.title}</h1>
-            <p className="text-xl text-muted-foreground">{internship.companyName}</p>
+            <p className="text-xl text-muted-foreground">{internship.companyName || 'A Company'}</p>
         </div>
         
         <div className="flex flex-wrap gap-4 text-sm text-muted-foreground">
@@ -173,7 +173,7 @@ export default function InternshipDetailPage() {
               )}
               <CardTitle className="font-headline text-center">{internship.companyName}</CardTitle>
               <div className="flex flex-wrap justify-center gap-x-4 gap-y-2 text-sm text-muted-foreground">
-                  <span className="flex items-center gap-1"><Building className="h-4 w-4" /> {internship.companyIndustry}</span>
+                  <span className="flex items-center gap-1"><Building className="h-4 w-4" /> {internship.companyIndustry || 'Industry'}</span>
                   {internship.companyWebsiteUrl && <a href={internship.companyWebsiteUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 hover:text-primary"><Globe className="h-4 w-4" /> Website</a>}
               </div>
             </CardHeader>

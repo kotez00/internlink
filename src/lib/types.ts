@@ -89,7 +89,7 @@ export type InternshipPosting = {
   vacancies?: number;
   createdAt: string;
   updatedAt: string;
-  companyName: string;
+  companyName?: string;
   companyLogoUrl?: string;
   companyIndustry?: string;
   companyDescription?: string;

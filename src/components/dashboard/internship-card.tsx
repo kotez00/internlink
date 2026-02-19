@@ -13,7 +13,7 @@ interface InternshipCardProps {
 }
 
 export function InternshipCard({ internship, showManageButton = false }: InternshipCardProps) {
-  const getInitials = (name: string) => {
+  const getInitials = (name?: string) => {
     return name ? name.split(' ').map(n => n[0]).join('').toUpperCase() : '';
   }
 
@@ -21,12 +21,12 @@ export function InternshipCard({ internship, showManageButton = false }: Interns
     <Card className="flex flex-col">
       <CardHeader className="flex-row gap-4 items-start">
         <Avatar>
-          <AvatarImage src={internship.companyLogoUrl} alt={internship.companyName} />
-          <AvatarFallback>{getInitials(internship.companyName)}</AvatarFallback>
+          <AvatarImage src={internship.companyLogoUrl} alt={internship.companyName || ''} />
+          <AvatarFallback>{getInitials(internship.companyName || 'C')}</AvatarFallback>
         </Avatar>
         <div>
           <CardTitle className="font-headline text-lg">{internship.title}</CardTitle>
-          <CardDescription>{internship.companyName}</CardDescription>
+          <CardDescription>{internship.companyName || 'A Company'}</CardDescription>
         </div>
       </CardHeader>
       <CardContent className="flex-grow space-y-4">
