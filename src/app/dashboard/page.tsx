@@ -1,16 +1,18 @@
 'use client';
-import { useFirebase, useDoc, useMemoFirebase } from '@/firebase';
+import { useFirebase, useDoc, useMemoFirebase, useCollection } from '@/firebase';
 import { redirect } from 'next/navigation';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
-import { ArrowRight, Briefcase, Building, Loader2 } from 'lucide-react';
-import { doc } from 'firebase/firestore';
-import { User as AppUser, StudentProfile, CompanyProfile } from '@/lib/types';
+import { ArrowRight, Briefcase, Building, FileText, Users, Loader2 } from 'lucide-react';
+import { doc, collection, query, where } from 'firebase/firestore';
+import { User as AppUser, StudentProfile, CompanyProfile, InternshipApplication, InternshipPosting } from '@/lib/types';
+import { StatCard } from '@/components/dashboard/stat-card';
 
 export default function DashboardPage() {
   const { user, firestore, isUserLoading } = useFirebase();
 
+  // Existing profile queries
   const userProfileRef = useMemoFirebase(() => (user ? doc(firestore, 'users', user.uid) : null), [user, firestore]);
   const { data: userProfile, isLoading: isProfileLoading } = useDoc<AppUser>(userProfileRef);
 
@@ -20,7 +22,28 @@ export default function DashboardPage() {
   const companyProfileRef = useMemoFirebase(() => (user && userProfile?.role === 'company' ? doc(firestore, 'users', user.uid, 'companyProfile', user.uid) : null), [user, userProfile]);
   const { data: companyProfile, isLoading: isCompanyProfileLoading } = useDoc<CompanyProfile>(companyProfileRef);
 
-  const isLoading = isUserLoading || isProfileLoading || isStudentProfileLoading || isCompanyProfileLoading;
+  // New data queries for stats
+  const applicationsCollectionRef = useMemoFirebase(() => collection(firestore, 'internship_applications'), [firestore]);
+  const studentApplicationsQuery = useMemoFirebase(() => {
+      if (!user || userProfile?.role !== 'student') return null;
+      return query(applicationsCollectionRef, where('studentUserId', '==', user.uid));
+  }, [applicationsCollectionRef, user, userProfile]);
+  const { data: studentApplications, isLoading: isLoadingStudentApps } = useCollection<InternshipApplication>(studentApplicationsQuery);
+
+  const postingsCollectionRef = useMemoFirebase(() => collection(firestore, 'internship_postings'), [firestore]);
+  const companyPostingsQuery = useMemoFirebase(() => {
+      if (!user || userProfile?.role !== 'company') return null;
+      return query(postingsCollectionRef, where('companyProfileId', '==', user.uid));
+  }, [postingsCollectionRef, user, userProfile]);
+  const { data: companyPostings, isLoading: isLoadingCompanyPostings } = useCollection<InternshipPosting>(companyPostingsQuery);
+
+  const companyApplicationsQuery = useMemoFirebase(() => {
+      if (!user || userProfile?.role !== 'company') return null;
+      return query(applicationsCollectionRef, where('companyUserId', '==', user.uid));
+  }, [applicationsCollectionRef, user, userProfile]);
+  const { data: companyApplications, isLoading: isLoadingCompanyApps } = useCollection<InternshipApplication>(companyApplicationsQuery);
+
+  const isLoading = isUserLoading || isProfileLoading || isStudentProfileLoading || isCompanyProfileLoading || isLoadingStudentApps || isLoadingCompanyPostings || isLoadingCompanyApps;
   
   if (isLoading) {
     return <div className="flex h-full items-center justify-center"><Loader2 className="animate-spin" /></div>;
@@ -48,6 +71,41 @@ export default function DashboardPage() {
   return (
     <div className="space-y-6">
       <h1 className="font-headline text-3xl font-bold tracking-tight">Welcome, {userProfile.name.split(' ')[0]}!</h1>
+      
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        {userProfile.role === 'student' && (
+          <>
+            <StatCard 
+              title="Applications Submitted" 
+              value={studentApplications?.length ?? 0}
+              icon={FileText}
+              isLoading={isLoadingStudentApps}
+            />
+             <StatCard 
+              title="Active Applications" 
+              value={studentApplications?.filter(app => app.status !== 'rejected' && app.status !== 'accepted').length ?? 0}
+              icon={Briefcase}
+              isLoading={isLoadingStudentApps}
+            />
+          </>
+        )}
+        {userProfile.role === 'company' && (
+          <>
+            <StatCard 
+              title="Internships Posted" 
+              value={companyPostings?.length ?? 0}
+              icon={Briefcase}
+              isLoading={isLoadingCompanyPostings}
+            />
+            <StatCard 
+              title="Total Applicants" 
+              value={companyApplications?.length ?? 0}
+              icon={Users}
+              isLoading={isLoadingCompanyApps}
+            />
+          </>
+        )}
+      </div>
       
       {isStudentProfileIncomplete && (
         <Card className="bg-amber-50 border-amber-200 dark:bg-amber-950 dark:border-amber-800">
