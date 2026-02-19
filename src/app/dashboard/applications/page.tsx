@@ -31,7 +31,7 @@ export default function ApplicationsPage() {
     if (!user || !userProfile || userProfile.role !== 'student') return null;
     return query(
         applicationsCollectionRef, 
-        where('studentUserId', '==', user.uid),
+        where('_authorizedUsers', 'array-contains', user.uid),
         orderBy('applicationDate', 'desc')
     );
   }, [applicationsCollectionRef, user, userProfile]);
@@ -71,7 +71,7 @@ export default function ApplicationsPage() {
       <h1 className="font-headline text-3xl font-bold tracking-tight">My Applications</h1>
       
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-          <TabsList className="grid w-full grid-cols-4">
+          <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4">
               {TABS.map(tab => (
                   <TabsTrigger key={tab.value} value={tab.value}>{tab.label}</TabsTrigger>
               ))}

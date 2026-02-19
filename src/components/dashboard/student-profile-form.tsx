@@ -127,7 +127,7 @@ export function StudentProfileForm({ profile }: { profile: StudentProfile }) {
             <CardTitle className="font-headline">Personal Information</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-             <div className="grid grid-cols-2 gap-4">
+             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <FormField control={form.control} name="firstName" render={({ field }) => (
                     <FormItem><FormLabel>First Name</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
                 )} />
@@ -149,7 +149,7 @@ export function StudentProfileForm({ profile }: { profile: StudentProfile }) {
               <CardTitle className="font-headline">Contact & Links</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <FormField control={form.control} name="location" render={({ field }) => (
                       <FormItem><FormLabel>Location</FormLabel><FormControl><Input placeholder="e.g. Nairobi, Kenya" {...field} /></FormControl><FormMessage /></FormItem>
                   )} />
@@ -166,7 +166,7 @@ export function StudentProfileForm({ profile }: { profile: StudentProfile }) {
               <FormField control={form.control} name="resumeUrl" render={({ field }) => (
                   <FormItem><FormLabel>Resume URL</FormLabel><FormControl><Input placeholder="https://link-to-your-resume.pdf" {...field} /></FormControl><FormMessage /></FormItem>
               )} />
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <FormField control={form.control} name="linkedinProfileUrl" render={({ field }) => (
                       <FormItem><FormLabel>LinkedIn Profile URL</FormLabel><FormControl><Input placeholder="https://linkedin.com/in/..." {...field} /></FormControl><FormMessage /></FormItem>
                   )} />
@@ -190,7 +190,7 @@ export function StudentProfileForm({ profile }: { profile: StudentProfile }) {
                     <FormField control={form.control} name={`education.${index}.institutionName`} render={({ field }) => (
                       <FormItem><FormLabel>Institution</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
                     )} />
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <FormField control={form.control} name={`education.${index}.degree`} render={({ field }) => (
                         <FormItem><FormLabel>Degree</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
                       )} />
@@ -198,7 +198,7 @@ export function StudentProfileForm({ profile }: { profile: StudentProfile }) {
                         <FormItem><FormLabel>Field of Study</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
                       )} />
                     </div>
-                     <div className="grid grid-cols-2 gap-4">
+                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <FormField control={form.control} name={`education.${index}.startDate`} render={({ field }) => (
                           <FormItem><FormLabel>Start Date</FormLabel><FormControl><Input type="date" {...field} /></FormControl><FormMessage /></FormItem>
                         )} />
@@ -266,7 +266,7 @@ export function StudentProfileForm({ profile }: { profile: StudentProfile }) {
                     <FormField control={form.control} name={`experience.${index}.location`} render={({ field }) => (
                         <FormItem><FormLabel>Location</FormLabel><FormControl><Input placeholder="e.g. San Francisco, CA" {...field} /></FormControl><FormMessage /></FormItem>
                     )} />
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <FormField control={form.control} name={`experience.${index}.startDate`} render={({ field }) => (
                           <FormItem><FormLabel>Start Date</FormLabel><FormControl><Input type="date" {...field} /></FormControl><FormMessage /></FormItem>
                       )} />

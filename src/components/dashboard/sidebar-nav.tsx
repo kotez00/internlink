@@ -56,11 +56,11 @@ export function SidebarNav({ user }: SidebarNavProps) {
   }
 
   return (
-    <Sidebar>
+    <Sidebar collapsible="icon">
       <SidebarHeader>
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between group-data-[state=collapsed]/sidebar-wrapper:justify-center">
           <Logo />
-          <SidebarTrigger />
+          <SidebarTrigger className="group-data-[state=collapsed]/sidebar-wrapper:hidden" />
         </div>
       </SidebarHeader>
       <SidebarContent>
