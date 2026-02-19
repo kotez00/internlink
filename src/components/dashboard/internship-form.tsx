@@ -58,6 +58,7 @@ export function InternshipForm({ internship }: InternshipFormProps) {
   const router = useRouter();
   const { firestore, user } = useFirebase();
   const [requirementInput, setRequirementInput] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -99,6 +100,8 @@ export function InternshipForm({ internship }: InternshipFormProps) {
       });
       return;
     }
+    
+    setIsSubmitting(true);
 
     try {
       if (internship) {
@@ -134,6 +137,8 @@ export function InternshipForm({ internship }: InternshipFormProps) {
             title: 'Submission Failed',
             description: error instanceof Error ? error.message : 'An unknown error occurred. Please try again.',
         });
+    } finally {
+        setIsSubmitting(false);
     }
   }
 
@@ -314,8 +319,8 @@ export function InternshipForm({ internship }: InternshipFormProps) {
         )}
 
 
-        <Button type="submit" size="lg" disabled={form.formState.isSubmitting}>
-            {form.formState.isSubmitting ? 'Saving...' : (internship ? 'Save Changes' : 'Post Internship')}
+        <Button type="submit" size="lg" disabled={isSubmitting}>
+            {isSubmitting ? 'Saving...' : (internship ? 'Save Changes' : 'Post Internship')}
         </Button>
       </form>
     </Form>
