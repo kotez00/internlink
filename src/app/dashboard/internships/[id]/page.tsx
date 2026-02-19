@@ -1,26 +1,21 @@
 'use client';
 
-import { useFirebase, useDoc, useMemoFirebase, useCollection } from '@/firebase';
+import { useFirebase, useDoc, useMemoFirebase } from '@/firebase';
 import { redirect, notFound, useParams } from 'next/navigation';
-import { InternshipPosting, InternshipApplication } from '@/lib/types';
+import { InternshipPosting } from '@/lib/types';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
 import { MapPin, Briefcase, Clock, Building, Globe, Loader2, Users, DollarSign, Calendar } from 'lucide-react';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { SmartMatchCard } from '@/components/dashboard/smart-match-card';
-import { collection, doc, query, where } from 'firebase/firestore';
-import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
-import { useToast } from '@/hooks/use-toast';
-import React, { useState } from 'react';
+import { ApplyButton } from '@/components/dashboard/apply-button'; // New Component
+import { doc } from 'firebase/firestore';
 import Link from 'next/link';
 import { format } from 'date-fns';
 
 export default function InternshipDetailPage() {
   const params = useParams();
   const { user, firestore, userProfile, isUserLoading, isProfileLoading } = useFirebase();
-  const { toast } = useToast();
-  const [isApplying, setIsApplying] = useState(false);
 
   const internshipId = params.id as string;
   
@@ -28,56 +23,10 @@ export default function InternshipDetailPage() {
     () => (internshipId ? doc(firestore, 'internship_postings', internshipId) : null),
     [firestore, internshipId]
   );
+  // This is the primary data fetch. If this fails, the page fails.
   const { data: internship, isLoading: isInternshipLoading, error: internshipError } = useDoc<InternshipPosting>(internshipRef);
 
-  const applicationsCollectionRef = useMemoFirebase(() => collection(firestore, 'internship_applications'), [firestore]);
-  const existingApplicationQuery = useMemoFirebase(() => {
-      if (!user || !internshipId) return null;
-      return query(
-          applicationsCollectionRef,
-          where('_authorizedUsers', 'array-contains', user.uid),
-          where('internshipPostingId', '==', internshipId)
-      );
-  }, [applicationsCollectionRef, user, internshipId]);
-  const { data: existingApplications, isLoading: isLoadingApplications } = useCollection<InternshipApplication>(existingApplicationQuery);
-
-  const hasApplied = existingApplications && existingApplications.length > 0;
-
-  const handleApply = () => {
-    if (!user || !internship || !internship.companyProfileId) return;
-    setIsApplying(true);
-
-    const applicationPayload = {
-      studentUserId: user.uid,
-      internshipPostingId: internship.id,
-      companyUserId: internship.companyProfileId,
-      applicationDate: new Date().toISOString(),
-      status: 'submitted' as const,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-      _authorizedUsers: [user.uid, internship.companyProfileId],
-    };
-    
-    addDocumentNonBlocking(collection(firestore, 'internship_applications'), applicationPayload)
-      .then(() => {
-        toast({
-            title: 'Application Sent!',
-            description: `Your application for ${internship.title} has been submitted.`,
-        });
-      })
-      .catch((error: any) => {
-         toast({
-            variant: 'destructive',
-            title: 'Application Failed',
-            description: error.message || 'There was an error submitting your application. Please try again.',
-        });
-      })
-      .finally(() => {
-        setIsApplying(false);
-      });
-  };
-
-  const isLoading = isUserLoading || isProfileLoading || isInternshipLoading || isLoadingApplications;
+  const isLoading = isUserLoading || isProfileLoading || isInternshipLoading;
 
   if (isLoading) {
     return (
@@ -88,20 +37,22 @@ export default function InternshipDetailPage() {
     );
   }
   
+  // If useDoc returns an error (e.g. permissions), throw it to the error boundary.
   if (internshipError) {
-      // This will be caught by the global error boundary and display a detailed message.
       throw internshipError;
   }
 
-  if (!user) {
-    redirect('/login');
-    return null;
-  }
-  
+  // If loading is finished and there's no data and no error, it means the doc doesn't exist.
   if (!internship) {
     notFound();
     return null;
   }
+  
+  if (!user) {
+    redirect('/login');
+    return null;
+  }
+
 
   const isCompanyOwner = userProfile?.role === 'company' && user.uid === internship.companyProfileId;
   
@@ -116,6 +67,7 @@ export default function InternshipDetailPage() {
       <div className="md:col-span-2 space-y-6">
         <div className="space-y-2">
             <h1 className="font-headline text-4xl font-bold">{internship.title}</h1>
+            {/* Use denormalized companyName, with a fallback */}
             <p className="text-xl text-muted-foreground">{internship.companyName || 'A Company'}</p>
         </div>
         
@@ -165,8 +117,8 @@ export default function InternshipDetailPage() {
       </div>
 
       <div className="space-y-6">
-        {internship.companyName && (
-          <Card>
+        {/* Company info card now uses only denormalized data */}
+        <Card>
             <CardHeader className="items-center">
               {internship.companyLogoUrl && (
                 <Image
@@ -177,24 +129,28 @@ export default function InternshipDetailPage() {
                   className="rounded-full border p-1"
                 />
               )}
-              <CardTitle className="font-headline text-center">{internship.companyName}</CardTitle>
+              <CardTitle className="font-headline text-center">{internship.companyName || 'A Company'}</CardTitle>
               <div className="flex flex-wrap justify-center gap-x-4 gap-y-2 text-sm text-muted-foreground">
-                  <span className="flex items-center gap-1"><Building className="h-4 w-4" /> {internship.companyIndustry || 'Industry'}</span>
+                  {internship.companyIndustry && <span className="flex items-center gap-1"><Building className="h-4 w-4" /> {internship.companyIndustry}</span>}
                   {internship.companyWebsiteUrl && <a href={internship.companyWebsiteUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 hover:text-primary"><Globe className="h-4 w-4" /> Website</a>}
               </div>
             </CardHeader>
-            <CardContent>
-              <p className="text-sm text-center text-muted-foreground">{internship.companyDescription}</p>
-            </CardContent>
-          </Card>
-        )}
+            {internship.companyDescription && 
+              <CardContent>
+                <p className="text-sm text-center text-muted-foreground">{internship.companyDescription}</p>
+              </CardContent>
+            }
+        </Card>
 
+        {/* These components are user-role specific and contain their own data fetching */}
         {userProfile?.role === 'student' && <SmartMatchCard internshipId={internship.id} />}
         
         {userProfile?.role === 'student' && (
-           <Button size="lg" className="w-full" onClick={handleApply} disabled={isApplying || hasApplied}>
-              {isApplying ? 'Submitting...' : (hasApplied ? 'Applied' : 'Apply Now')}
-          </Button>
+           <ApplyButton 
+                internshipId={internship.id} 
+                companyProfileId={internship.companyProfileId} 
+                internshipTitle={internship.title}
+            />
         )}
         
         {isCompanyOwner && (
@@ -216,5 +172,3 @@ export default function InternshipDetailPage() {
     </div>
   );
 }
-
-    
