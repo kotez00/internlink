@@ -1,28 +1,22 @@
 'use client';
 
+import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
-  Sidebar,
-  SidebarHeader,
-  SidebarMenu,
-  SidebarMenuItem,
-  SidebarMenuButton,
-  SidebarFooter,
-  SidebarTrigger,
-  SidebarContent,
-} from '@/components/ui/sidebar';
-import { Logo } from '@/components/logo';
-import { UserNav } from '../layout/user-nav';
-import { User } from '@/lib/types';
-import Link from 'next/link';
-import {
-  Briefcase,
-  Building,
-  FileText,
   Home,
-  Shield,
+  Briefcase,
+  FileText,
   User as UserIcon,
+  Building,
+  Shield,
+  PanelLeft,
 } from 'lucide-react';
+import { User } from '@/lib/types';
+import { UserNav } from '../layout/user-nav';
+import { Logo } from '../logo';
+import { cn } from '@/lib/utils';
+import { Sheet, SheetTrigger, SheetContent } from '@/components/ui/sheet';
+import { Button } from '../ui/button';
 
 interface SidebarNavProps {
   user: User;
@@ -54,36 +48,68 @@ export function SidebarNav({ user }: SidebarNavProps) {
   } else if (user.role === 'admin') {
     navItems = adminNav;
   }
+  
+  const navLinks = (
+    <nav className="grid items-start px-2 text-sm font-medium lg:px-4">
+      {navItems.map((item) => (
+        <Link
+          key={item.name}
+          href={item.href}
+          className={cn(
+            'flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-all hover:text-primary',
+            pathname === item.href && 'bg-muted text-primary'
+          )}
+        >
+          <item.icon className="h-4 w-4" />
+          {item.name}
+        </Link>
+      ))}
+    </nav>
+  );
 
   return (
-    <Sidebar collapsible="icon">
-      <SidebarHeader>
-        <div className="flex items-center justify-between group-data-[state=collapsed]/sidebar-wrapper:justify-center">
-          <Logo />
-          <SidebarTrigger className="group-data-[state=collapsed]/sidebar-wrapper:hidden" />
+    <>
+      <div className="hidden border-r bg-muted/40 md:block">
+        <div className="flex h-full max-h-screen flex-col gap-2">
+          <div className="flex h-14 items-center border-b px-4 lg:h-[60px] lg:px-6">
+            <Logo />
+          </div>
+          <div className="flex-1 overflow-auto py-2">
+            {navLinks}
+          </div>
+          <div className="mt-auto p-4">
+            <UserNav user={user} />
+          </div>
         </div>
-      </SidebarHeader>
-      <SidebarContent>
-        <SidebarMenu>
-          {navItems.map((item) => (
-            <SidebarMenuItem key={item.name}>
-              <SidebarMenuButton
-                asChild
-                isActive={pathname === item.href}
-                tooltip={item.name}
+      </div>
+      <header className="flex h-14 items-center gap-4 border-b bg-muted/40 px-4 lg:h-[60px] lg:px-6 md:hidden">
+          <Sheet>
+            <SheetTrigger asChild>
+              <Button
+                variant="outline"
+                size="icon"
+                className="shrink-0"
               >
-                <Link href={item.href}>
-                  <item.icon />
-                  <span>{item.name}</span>
-                </Link>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-          ))}
-        </SidebarMenu>
-      </SidebarContent>
-      <SidebarFooter>
-        <UserNav user={user} />
-      </SidebarFooter>
-    </Sidebar>
+                <PanelLeft className="h-5 w-5" />
+                <span className="sr-only">Toggle navigation menu</span>
+              </Button>
+            </SheetTrigger>
+            <SheetContent side="left" className="flex flex-col p-0">
+              <div className="flex h-14 items-center border-b px-4 lg:h-[60px] lg:px-6">
+                 <Logo />
+              </div>
+               <div className="flex-1 overflow-auto py-2">
+                {navLinks}
+               </div>
+               <div className="mt-auto p-4">
+                <UserNav user={user} />
+              </div>
+            </SheetContent>
+          </Sheet>
+          <div className='flex-1'>
+            <h1 className="font-semibold text-lg">{navItems.find((item) => item.href === pathname)?.name}</h1>
+          </div>
+        </header>
+    </>
   );
 }

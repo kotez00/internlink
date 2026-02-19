@@ -24,19 +24,11 @@
     --input: 215 27.9% 83.9%;
     --ring: 207 90% 54%;
     --radius: 0.5rem;
-
-    /* Sidebar colors */
-    --sidebar: 220 13% 96%;
-    --sidebar-foreground: 224 71.4% 4.1%;
-    --sidebar-border: 220 13% 88%;
-    --sidebar-accent: 220 14% 91%;
-    --sidebar-accent-foreground: 224 71.4% 4.1%;
-    --sidebar-ring: 207 90% 54%;
   }
   .dark {
-    --background: 210 30% 10%;
+    --background: 222.2 84% 4.9%;
     --foreground: 210 40% 98%;
-    --card: 210 30% 15%;
+    --card: 222.2 84% 4.9%;
     --card-foreground: 210 40% 98%;
     --popover: 222.2 84% 4.9%;
     --popover-foreground: 210 40% 98%;
@@ -53,14 +45,6 @@
     --border: 217.2 32.6% 17.5%;
     --input: 217.2 32.6% 17.5%;
     --ring: 207 90% 54%;
-
-    /* Sidebar colors */
-    --sidebar: 220 13% 12%;
-    --sidebar-foreground: 210 40% 98%;
-    --sidebar-border: 220 13% 22%;
-    --sidebar-accent: 220 14% 18%;
-    --sidebar-accent-foreground: 210 40% 98%;
-    --sidebar-ring: 207 90% 54%;
   }
 }
 
