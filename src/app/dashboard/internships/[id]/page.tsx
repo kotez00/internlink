@@ -28,7 +28,7 @@ export default function InternshipDetailPage() {
     () => (internshipId ? doc(firestore, 'internship_postings', internshipId) : null),
     [firestore, internshipId]
   );
-  const { data: internship, isLoading: isInternshipLoading } = useDoc<InternshipPosting>(internshipRef);
+  const { data: internship, isLoading: isInternshipLoading, error: internshipError } = useDoc<InternshipPosting>(internshipRef);
 
   const companyProfileRef = useMemoFirebase(
     () => (internship ? doc(firestore, 'users', internship.companyProfileId, 'companyProfile', internship.companyProfileId) : null),
@@ -83,14 +83,20 @@ export default function InternshipDetailPage() {
       });
   };
 
+  const isLoading = isUserLoading || isProfileLoading || isInternshipLoading || isCompanyLoading || isLoadingApplications;
 
-  if (isUserLoading || isInternshipLoading || isCompanyLoading || isProfileLoading || isLoadingApplications) {
+  if (isLoading) {
     return (
       <div className="flex h-full items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin" />
         <p className="ml-4">Loading internship details...</p>
       </div>
     );
+  }
+  
+  if (internshipError) {
+      // This will be caught by the global error boundary and display a detailed message.
+      throw internshipError;
   }
 
   if (!user) {
