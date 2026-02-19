@@ -34,6 +34,7 @@ const studentNav = [
 
 const companyNav = [
   { name: 'Dashboard', href: '/dashboard', icon: Home },
+  { name: 'My Internships', href: '/dashboard/internships', icon: Briefcase },
   { name: 'Post Internship', href: '/dashboard/internships/new', icon: PlusCircle },
   { name: 'Applicants', href: '/dashboard/applicants', icon: Users },
   { name: 'Messages', href: '/dashboard/messages', icon: MessageSquare },
@@ -118,5 +119,3 @@ export function SidebarNav({ user }: SidebarNavProps) {
     </>
   );
 }
-
-    
