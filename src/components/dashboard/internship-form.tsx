@@ -111,7 +111,7 @@ export function InternshipForm({ internship }: InternshipFormProps) {
   };
 
 
-  function onSubmit(values: z.infer<typeof formSchema>) {
+  function onValidSubmit(values: z.infer<typeof formSchema>) {
     if (!user || !firestore) {
       toast({
         variant: 'destructive',
@@ -158,10 +158,18 @@ export function InternshipForm({ internship }: InternshipFormProps) {
         setIsSubmitting(false);
       });
   }
+  
+  function onInvalidSubmit() {
+    toast({
+      variant: 'destructive',
+      title: 'Invalid Form Data',
+      description: 'Please review the form and fill out all required fields.',
+    });
+  }
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+      <form onSubmit={form.handleSubmit(onValidSubmit, onInvalidSubmit)} className="space-y-8">
         <FormField
           control={form.control}
           name="title"
