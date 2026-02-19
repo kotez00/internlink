@@ -24,16 +24,16 @@ export default function InternshipsPage() {
   const [locationFilter, setLocationFilter] = useState<string>('');
   const [isPaidFilter, setIsPaidFilter] = useState<boolean>(false);
 
-  const internshipsCollectionRef = useMemo(() => collection(firestore, 'internship_postings'), [firestore]);
-  
   const internshipsQuery = useMemo(() => {
-    if (!userProfile || !user) return null;
+    if (!firestore || !userProfile || !user) return null;
+    
+    const internshipsCollectionRef = collection(firestore, 'internship_postings');
 
     if (userProfile.role === 'company') {
       return query(internshipsCollectionRef, where('companyProfileId', '==', user.uid));
     }
     return internshipsCollectionRef;
-  }, [internshipsCollectionRef, userProfile, user]);
+  }, [firestore, userProfile, user]);
 
   const { data: internships, isLoading: internshipsLoading } = useCollection<InternshipPosting>(internshipsQuery);
 

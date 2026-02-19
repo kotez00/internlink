@@ -24,7 +24,7 @@ import { useMemo } from "react";
 
 function CompanyName({ companyId }: { companyId: string }) {
     const firestore = useFirestore();
-    const companyProfileRef = useMemo(() => doc(firestore, 'users', companyId, 'companyProfile', companyId), [firestore, companyId]);
+    const companyProfileRef = useMemo(() => (firestore ? doc(firestore, 'users', companyId, 'companyProfile', companyId) : null), [firestore, companyId]);
     const { data: company, isLoading } = useDoc<CompanyProfile>(companyProfileRef);
 
     if (isLoading) return <Loader2 className="animate-spin h-4 w-4" />;
@@ -33,7 +33,7 @@ function CompanyName({ companyId }: { companyId: string }) {
 
 export function InternshipsTable() {
   const firestore = useFirestore();
-  const internshipsCollectionRef = useMemo(() => collection(firestore, 'internship_postings'), [firestore]);
+  const internshipsCollectionRef = useMemo(() => (firestore ? collection(firestore, 'internship_postings') : null), [firestore]);
   const { data: internships, isLoading } = useCollection<InternshipPosting>(internshipsCollectionRef);
 
   if (isLoading) {

@@ -7,6 +7,7 @@ import {
   ChartTooltip,
   ChartTooltipContent,
 } from '@/components/ui/chart';
+import { useEffect, useState } from 'react';
 
 const chartConfig = {
   count: {
@@ -20,6 +21,16 @@ interface ApplicationStatusChartProps {
 }
 
 export function ApplicationStatusChart({ data }: ApplicationStatusChartProps) {
+  // Client-side rendering guard to prevent hydration mismatch
+  const [isClient, setIsClient] = useState(false);
+  useEffect(() => {
+    setIsClient(true);
+  }, []);
+
+  if (!isClient) {
+    return <div className="h-[250px] w-full" />;
+  }
+
   return (
     <ChartContainer config={chartConfig} className="h-[250px] w-full">
         <BarChart data={data} accessibilityLayer>

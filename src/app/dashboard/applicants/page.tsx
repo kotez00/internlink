@@ -12,15 +12,13 @@ export default function AllApplicantsPage() {
   const { user, userProfile, isUserLoading, isProfileLoading } = useUser();
   const firestore = useFirestore();
 
-  const applicationsCollectionRef = useMemo(() => collection(firestore, 'internship_applications'), [firestore]);
-
   const allCompanyApplicationsQuery = useMemo(() => {
-    if (!user || !userProfile || userProfile.role !== 'company') return null;
+    if (!firestore || !user || !userProfile || userProfile.role !== 'company') return null;
     return query(
-        applicationsCollectionRef, 
+        collection(firestore, 'internship_applications'), 
         where('companyUserId', '==', user.uid)
     );
-  }, [applicationsCollectionRef, user, userProfile]);
+  }, [firestore, user, userProfile]);
 
   const { data: applications, isLoading: areApplicationsLoading } = useCollection<InternshipApplication>(allCompanyApplicationsQuery);
 

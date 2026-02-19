@@ -22,15 +22,13 @@ export default function ApplicationsPage() {
   const firestore = useFirestore();
   const [activeTab, setActiveTab] = useState(TABS[0].value);
 
-  const applicationsCollectionRef = useMemo(() => collection(firestore, 'internship_applications'), [firestore]);
-
   const applicationsQuery = useMemo(() => {
-    if (!user || !userProfile || userProfile.role !== 'student') return null;
+    if (!firestore || !user || !userProfile || userProfile.role !== 'student') return null;
     return query(
-        applicationsCollectionRef, 
+        collection(firestore, 'internship_applications'), 
         where('_authorizedUsers', 'array-contains', user.uid)
     );
-  }, [applicationsCollectionRef, user, userProfile]);
+  }, [firestore, user, userProfile]);
 
   const { data: applications, isLoading: isLoadingApplications } = useCollection<InternshipApplication>(applicationsQuery);
 

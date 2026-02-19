@@ -19,17 +19,15 @@ export function ApplyButton({ internshipId, companyProfileId, internshipTitle }:
     const firestore = useFirestore();
     const { toast } = useToast();
     const [isApplying, setIsApplying] = useState(false);
-
-    const applicationsCollectionRef = useMemo(() => collection(firestore, 'internship_applications'), [firestore]);
     
     const existingApplicationQuery = useMemo(() => {
-        if (!user || !internshipId) return null;
+        if (!firestore || !user || !internshipId) return null;
         return query(
-            applicationsCollectionRef,
+            collection(firestore, 'internship_applications'),
             where('_authorizedUsers', 'array-contains', user.uid),
             where('internshipPostingId', '==', internshipId)
         );
-    }, [applicationsCollectionRef, user, internshipId]);
+    }, [firestore, user, internshipId]);
 
     const { data: existingApplications, isLoading: isLoadingApplications, error: applicationsError } = useCollection<InternshipApplication>(existingApplicationQuery);
     
@@ -40,7 +38,7 @@ export function ApplyButton({ internshipId, companyProfileId, internshipTitle }:
     const hasApplied = existingApplications && existingApplications.length > 0;
 
     const handleApply = () => {
-        if (!user || !companyProfileId) return;
+        if (!user || !companyProfileId || !firestore) return;
         setIsApplying(true);
 
         const applicationPayload = {

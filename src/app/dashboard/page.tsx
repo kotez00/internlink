@@ -18,32 +18,30 @@ export default function DashboardPage() {
   const firestore = useFirestore();
 
   // Memoize Firestore references
-  const studentProfileRef = useMemo(() => (user && userProfile?.role === 'student' ? doc(firestore, 'users', user.uid, 'studentProfile', user.uid) : null), [user, userProfile, firestore]);
-  const companyProfileRef = useMemo(() => (user && userProfile?.role === 'company' ? doc(firestore, 'users', user.uid, 'companyProfile', user.uid) : null), [user, userProfile, firestore]);
-  const applicationsCollectionRef = useMemo(() => collection(firestore, 'internship_applications'), [firestore]);
-  const postingsCollectionRef = useMemo(() => collection(firestore, 'internship_postings'), [firestore]);
-
+  const studentProfileRef = useMemo(() => (firestore && user && userProfile?.role === 'student' ? doc(firestore, 'users', user.uid, 'studentProfile', user.uid) : null), [user, userProfile, firestore]);
+  const companyProfileRef = useMemo(() => (firestore && user && userProfile?.role === 'company' ? doc(firestore, 'users', user.uid, 'companyProfile', user.uid) : null), [user, userProfile, firestore]);
+  
   // Profile-specific data
   const { data: studentProfile, isLoading: isStudentProfileLoading } = useDoc<StudentProfile>(studentProfileRef);
   const { data: companyProfile, isLoading: isCompanyProfileLoading } = useDoc<CompanyProfile>(companyProfileRef);
 
   // Queries for stats
   const studentApplicationsQuery = useMemo(() => {
-      if (!user || userProfile?.role !== 'student') return null;
-      return query(applicationsCollectionRef, where('_authorizedUsers', 'array-contains', user.uid));
-  }, [applicationsCollectionRef, user, userProfile]);
+      if (!firestore || !user || userProfile?.role !== 'student') return null;
+      return query(collection(firestore, 'internship_applications'), where('_authorizedUsers', 'array-contains', user.uid));
+  }, [firestore, user, userProfile]);
   const { data: studentApplications, isLoading: isLoadingStudentApps } = useCollection<InternshipApplication>(studentApplicationsQuery);
 
   const companyPostingsQuery = useMemo(() => {
-      if (!user || userProfile?.role !== 'company') return null;
-      return query(postingsCollectionRef, where('companyProfileId', '==', user.uid));
-  }, [postingsCollectionRef, user, userProfile]);
+      if (!firestore || !user || userProfile?.role !== 'company') return null;
+      return query(collection(firestore, 'internship_postings'), where('companyProfileId', '==', user.uid));
+  }, [firestore, user, userProfile]);
   const { data: companyPostings, isLoading: isLoadingCompanyPostings } = useCollection<InternshipPosting>(companyPostingsQuery);
 
   const companyApplicationsQuery = useMemo(() => {
-      if (!user || userProfile?.role !== 'company') return null;
-      return query(applicationsCollectionRef, where('_authorizedUsers', 'array-contains', user.uid));
-  }, [applicationsCollectionRef, user, userProfile]);
+      if (!firestore || !user || userProfile?.role !== 'company') return null;
+      return query(collection(firestore, 'internship_applications'), where('_authorizedUsers', 'array-contains', user.uid));
+  }, [firestore, user, userProfile]);
   const { data: companyApplications, isLoading: isLoadingCompanyApps } = useCollection<InternshipApplication>(companyApplicationsQuery);
 
   const isLoading = isUserLoading || isProfileLoading || isStudentProfileLoading || isCompanyProfileLoading || isLoadingStudentApps || isLoadingCompanyPostings || isLoadingCompanyApps;

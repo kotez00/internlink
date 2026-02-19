@@ -25,7 +25,7 @@ import { useMemo } from "react";
 
 export function UsersTable() {
   const firestore = useFirestore();
-  const usersCollectionRef = useMemo(() => collection(firestore, 'users'), [firestore]);
+  const usersCollectionRef = useMemo(() => (firestore ? collection(firestore, 'users') : null), [firestore]);
   const { data: users, isLoading } = useCollection<User>(usersCollectionRef);
 
   if (isLoading) {

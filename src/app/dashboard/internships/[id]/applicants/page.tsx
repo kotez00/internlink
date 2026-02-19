@@ -16,18 +16,17 @@ export default function ApplicantsPage() {
     const params = useParams();
     const internshipId = params.id as string;
     
-    const internshipRef = useMemo(() => (internshipId ? doc(firestore, 'internship_postings', internshipId) : null), [firestore, internshipId]);
+    const internshipRef = useMemo(() => (firestore && internshipId ? doc(firestore, 'internship_postings', internshipId) : null), [firestore, internshipId]);
     const { data: internship, isLoading: isInternshipLoading, error: internshipError } = useDoc<InternshipPosting>(internshipRef);
 
-    const applicationsCollectionRef = useMemo(() => collection(firestore, 'internship_applications'), [firestore]);
     const applicationsQuery = useMemo(() => {
-        if (!internshipId || !user) return null;
+        if (!firestore || !internshipId || !user) return null;
         return query(
-            applicationsCollectionRef, 
+            collection(firestore, 'internship_applications'), 
             where('companyUserId', '==', user.uid),
             where('internshipPostingId', '==', internshipId)
         );
-    }, [applicationsCollectionRef, internshipId, user]);
+    }, [firestore, internshipId, user]);
 
     const { data: applications, isLoading: areApplicationsLoading } = useCollection<InternshipApplication>(applicationsQuery);
 
