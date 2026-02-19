@@ -218,30 +218,27 @@ service cloud.firestore {
     
     /**
      * @description Rules for internship applications. Access is restricted to the two parties
-     *   involved: the student who applied and the company that posted the internship. Queries
-     *   are allowed for signed-in users, but the `read` rule will ensure they only see
-     *   documents they are a party to.
+     *   involved: the student who applied and the company that posted the internship. This is
+     *   enforced by checking if the user's UID is in the `_authorizedUsers` array.
      * @path /internship_applications/{applicationId}
-     * @allow (get) The student applicant or the company owner reading the application.
-     * @deny (get) Any third-party user trying to read the application data.
-     * @principle Implements shared access between two closed collaborators, secured by `read` rules on list queries.
+     * @allow (read) The student applicant or the company owner reading the application.
+     * @deny (read) Any third-party user trying to read the application data.
+     * @principle Implements shared access by checking an authorization array.
      */
     match /internship_applications/{applicationId} {
-      // READ (get, list): Allow read if the user is the student applicant OR the company recipient.
-      // This is secure because we check for the existence of the fields before comparing.
-      // Firestore validates that any 'list' query's constraints (e.g., where('studentUserId', '==', uid))
-      // are sufficient to ensure all returned documents will pass this rule.
-      allow read: if (isSignedIn() && 'studentUserId' in resource.data && request.auth.uid == resource.data.studentUserId) ||
-                    (isSignedIn() && 'companyUserId' in resource.data && request.auth.uid == resource.data.companyUserId);
+      // READ: Allow if the user's UID is in the `_authorizedUsers` array.
+      // This is the canonical way to handle shared document access for queries.
+      allow read: if isSignedIn() && request.auth.uid in resource.data._authorizedUsers;
 
       // CREATE: Only the student themself can create an application for themself.
-      allow create: if isSignedIn() && isStudentApplicant(request.resource.data);
+      // The `_authorizedUsers` list must contain the creator.
+      allow create: if isSignedIn() && request.auth.uid == request.resource.data.studentUserId && request.auth.uid in request.resource.data._authorizedUsers;
       
-      // UPDATE: Either the student or the company can update the status.
-      allow update: if isSignedIn() && resource != null && isEitherParty(resource.data);
+      // UPDATE: Only an authorized user (student or company) can update.
+      allow update: if isSignedIn() && request.auth.uid in resource.data._authorizedUsers;
 
       // DELETE: Only the student who created the application can delete (withdraw) it.
-      allow delete: if isSignedIn() && resource != null && isStudentApplicant(resource.data);
+      allow delete: if isSignedIn() && request.auth.uid == resource.data.studentUserId;
     }
     
     /**

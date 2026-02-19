@@ -63,6 +63,7 @@ export default function InternshipDetailPage() {
       status: 'submitted' as const,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
+      _authorizedUsers: [user.uid, internship.companyProfileId],
     };
     
     addDocumentNonBlocking(collection(firestore, 'internship_applications'), applicationPayload)

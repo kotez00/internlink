@@ -100,6 +100,7 @@ export type InternshipApplication = {
   resumeUrl?: string;
   createdAt: string;
   updatedAt: string;
+  _authorizedUsers: string[];
 };
 
 export type Skill = {
