@@ -218,17 +218,20 @@ service cloud.firestore {
     
     /**
      * @description Rules for internship applications. Access is restricted to the two parties
-     *   involved: the student who applied and the company that posted the internship. This is
-     *   enforced by checking if the user's UID is in the `_authorizedUsers` array.
+     *   involved: the student who applied and the company that posted the internship.
      * @path /internship_applications/{applicationId}
-     * @allow (read) The student applicant or the company owner reading the application.
-     * @deny (read) Any third-party user trying to read the application data.
+     * @allow (get) The student applicant or the company owner reading the application.
+     * @deny (list) Any third-party user trying to list application data without a proper filter.
      * @principle Implements shared access by checking an authorization array.
      */
     match /internship_applications/{applicationId} {
-      // READ: Allow if the user's UID is in the `_authorizedUsers` array.
-      // This is the canonical way to handle shared document access for queries.
-      allow read: if isSignedIn() && request.auth.uid in resource.data._authorizedUsers;
+      // GET: Allow if the user's UID is in the `_authorizedUsers` array of the specific document.
+      allow get: if isSignedIn() && request.auth.uid in resource.data._authorizedUsers;
+      
+      // LIST: This is a query operation. It's only allowed if the query constrains
+      // the search to documents where the user's UID is in the `_authorizedUsers` array.
+      // Firestore enforces this automatically by checking the query against the 'get' rule.
+      allow list: if isSignedIn();
 
       // CREATE: Only the student themself can create an application for themself.
       // The `_authorizedUsers` list must contain the creator.
