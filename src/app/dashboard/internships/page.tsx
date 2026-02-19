@@ -47,7 +47,7 @@ export default function InternshipsPage() {
   // Memoize unique locations from all internships
   const uniqueLocations = useMemo(() => {
     if (!internships) return [];
-    const locations = internships.map(i => i.location);
+    const locations = internships.map(i => i.location).filter(Boolean);
     return [...new Set(locations)].sort();
   }, [internships]);
 
@@ -65,7 +65,7 @@ export default function InternshipsPage() {
                 );
             }
             // Filter by location
-            if (locationFilter) {
+            if (locationFilter && locationFilter !== '_all_') {
                 results = results.filter(internship => internship.location === locationFilter);
             }
             // Filter by paid status
@@ -134,7 +134,7 @@ export default function InternshipsPage() {
                                 <SelectValue placeholder="All Locations" />
                             </SelectTrigger>
                             <SelectContent>
-                                <SelectItem value="">All Locations</SelectItem>
+                                <SelectItem value="_all_">All Locations</SelectItem>
                                 {uniqueLocations.map(loc => <SelectItem key={loc} value={loc}>{loc}</SelectItem>)}
                             </SelectContent>
                         </Select>
