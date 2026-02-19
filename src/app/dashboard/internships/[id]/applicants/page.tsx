@@ -17,9 +17,14 @@ export default function ApplicantsPage() {
 
     const applicationsCollectionRef = useMemoFirebase(() => collection(firestore, 'internship_applications'), [firestore]);
     const applicationsQuery = useMemoFirebase(() => {
-        if (!internshipId) return null;
-        return query(applicationsCollectionRef, where('internshipPostingId', '==', internshipId));
-    }, [applicationsCollectionRef, internshipId]);
+        if (!internshipId || !user) return null;
+        // This query is now secure and verifiable by Firestore rules
+        return query(
+            applicationsCollectionRef, 
+            where('companyUserId', '==', user.uid),
+            where('internshipPostingId', '==', internshipId)
+        );
+    }, [applicationsCollectionRef, internshipId, user]);
 
     const { data: applications, isLoading: areApplicationsLoading } = useCollection<InternshipApplication>(applicationsQuery);
 
