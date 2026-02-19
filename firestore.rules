@@ -84,14 +84,14 @@ service cloud.firestore {
      * For shared documents (applications, match scores), checks if the user is the student applicant.
      */
     function isStudentApplicant(docData) {
-      return isSignedIn() && request.auth.uid == docData.studentUserId;
+      return isSignedIn() && 'studentUserId' in docData && request.auth.uid == docData.studentUserId;
     }
 
     /**
      * For shared documents (applications, match scores), checks if the user represents the company.
      */
     function isCompanyRecipient(docData) {
-      return isSignedIn() && request.auth.uid == docData.companyUserId;
+      return isSignedIn() && 'companyUserId' in docData && request.auth.uid == docData.companyUserId;
     }
 
     /**
@@ -212,8 +212,8 @@ service cloud.firestore {
       // posting document. This field must contain the Firebase Auth UID of the company
       // user who created the posting.
       allow get, list: if true;
-      allow create: if isSignedIn() && request.resource.data.companyUserId == request.auth.uid;
-      allow update, delete: if isExistingOwner(resource.data.companyUserId);
+      allow create: if isSignedIn() && request.resource.data.companyProfileId == request.auth.uid;
+      allow update, delete: if isExistingOwner(resource.data.companyProfileId);
     }
     
     /**
@@ -271,5 +271,3 @@ service cloud.firestore {
     }
   }
 }
-
-    
