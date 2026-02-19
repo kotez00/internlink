@@ -21,8 +21,8 @@ import { useToast } from '@/hooks/use-toast';
 import { useState, useRef } from 'react';
 import { CalendarIcon, UploadCloud, Loader2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useFirebase } from '@/firebase';
-import { collection, doc, addDoc, updateDoc } from 'firebase/firestore';
+import { useFirebase, addDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase';
+import { collection, doc } from 'firebase/firestore';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
@@ -161,11 +161,11 @@ export function InternshipForm({ internship }: InternshipFormProps) {
     };
 
     const submissionPromise = internship
-      ? updateDoc(doc(firestore, 'internship_postings', internship.id), {
+      ? updateDocumentNonBlocking(doc(firestore, 'internship_postings', internship.id), {
           ...processedPayload,
           updatedAt: new Date().toISOString(),
         })
-      : addDoc(collection(firestore, 'internship_postings'), {
+      : addDocumentNonBlocking(collection(firestore, 'internship_postings'), {
           ...processedPayload,
           companyProfileId: user.uid,
           status: 'open' as const,
