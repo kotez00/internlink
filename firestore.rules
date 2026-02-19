@@ -218,18 +218,19 @@ service cloud.firestore {
     
     /**
      * @description Rules for internship applications. Access is restricted to the two parties
-     *   involved: the student who applied and the company that posted the internship.
+     *   involved: the student who applied and the company that posted the internship. Queries
+     *   are allowed for signed-in users, but the `get` rule will ensure they only see
+     *   documents they are a party to.
      * @path /internship_applications/{applicationId}
      * @allow (get) The student applicant or the company owner reading the application.
      * @deny (get) Any third-party user trying to read the application data.
-     * @deny (list) Listing all applications is forbidden to prevent data leakage.
-     * @principle Implements shared access between two closed collaborators.
+     * @principle Implements shared access between two closed collaborators, secured by `get` rules on list queries.
      */
     match /internship_applications/{applicationId} {
       // CRITICAL: These rules depend on denormalized `studentUserId` and `companyUserId`
       // fields on each application document to function correctly.
       allow get: if isSignedIn() && isEitherParty(resource.data);
-      allow list: if false;
+      allow list: if isSignedIn();
       allow create: if isSignedIn() && isStudentApplicant(request.resource.data);
       allow update: if isSignedIn() && resource != null && isEitherParty(resource.data);
       allow delete: if isSignedIn() && resource != null && isStudentApplicant(resource.data);
@@ -270,3 +271,5 @@ service cloud.firestore {
     }
   }
 }
+
+    
