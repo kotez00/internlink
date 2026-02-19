@@ -1,6 +1,6 @@
 'use client';
 
-import { useFirebase, useCollection, useMemoFirebase } from '@/firebase';
+import { useFirebase, useDoc, useMemoFirebase } from '@/firebase';
 import { redirect, notFound, useParams } from 'next/navigation';
 import { InternshipPosting } from '@/lib/types';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -9,7 +9,7 @@ import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { SmartMatchCard } from '@/components/dashboard/smart-match-card';
 import { ApplyButton } from '@/components/dashboard/apply-button';
-import { collection, query, where } from 'firebase/firestore';
+import { doc } from 'firebase/firestore';
 import Link from 'next/link';
 import { format } from 'date-fns';
 
@@ -17,18 +17,14 @@ export default function InternshipDetailPage() {
   const params = useParams();
   const { user, firestore, userProfile, isUserLoading, isProfileLoading } = useFirebase();
 
-  const slug = params.id as string;
+  const id = params.id as string;
   
-  const internshipsCollectionRef = useMemoFirebase(() => collection(firestore, 'internship_postings'), [firestore]);
-  
-  const internshipQuery = useMemoFirebase(
-      () => (slug ? query(internshipsCollectionRef, where('slug', '==', slug)) : null),
-      [internshipsCollectionRef, slug]
+  const internshipRef = useMemoFirebase(
+      () => (id ? doc(firestore, 'internship_postings', id) : null),
+      [firestore, id]
   );
   
-  const { data: internships, isLoading: isInternshipLoading, error: internshipError } = useCollection<InternshipPosting>(internshipQuery);
-
-  const internship = internships?.[0];
+  const { data: internship, isLoading: isInternshipLoading, error: internshipError } = useDoc<InternshipPosting>(internshipRef);
 
   const isLoading = isUserLoading || isProfileLoading || isInternshipLoading;
 
@@ -163,13 +159,13 @@ export default function InternshipDetailPage() {
         {isCompanyOwner && (
             <div className="space-y-2">
               <Button asChild size="lg" className="w-full">
-                <Link href={`/dashboard/internships/${internship.slug}/applicants`}>
+                <Link href={`/dashboard/internships/${internship.id}/applicants`}>
                   <Users className="mr-2 h-4 w-4" />
                   View Applicants
                 </Link>
               </Button>
               <Button asChild size="lg" variant="secondary" className="w-full">
-                <Link href={`/dashboard/internships/${internship.slug}/edit`}>
+                <Link href={`/dashboard/internships/${internship.id}/edit`}>
                   Edit Internship
                 </Link>
               </Button>

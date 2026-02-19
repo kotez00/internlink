@@ -1,21 +1,19 @@
 'use client';
-import { useFirebase, useCollection, useMemoFirebase } from "@/firebase";
+import { useFirebase, useDoc, useMemoFirebase } from "@/firebase";
 import { redirect, useParams, notFound } from "next/navigation";
 import { InternshipForm } from "@/components/dashboard/internship-form";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { collection, query, where } from 'firebase/firestore';
+import { doc } from 'firebase/firestore';
 import { InternshipPosting } from '@/lib/types';
 import { Loader2 } from 'lucide-react';
 
 export default function EditInternshipPage() {
     const { user, firestore, isUserLoading } = useFirebase();
     const params = useParams();
-    const slug = params.id as string;
+    const id = params.id as string;
     
-    const internshipsCollectionRef = useMemoFirebase(() => collection(firestore, 'internship_postings'), [firestore]);
-    const internshipQuery = useMemoFirebase(() => (slug ? query(internshipsCollectionRef, where('slug', '==', slug)) : null), [internshipsCollectionRef, slug]);
-    const { data: internships, isLoading: isInternshipLoading } = useCollection<InternshipPosting>(internshipQuery);
-    const internship = internships?.[0];
+    const internshipRef = useMemoFirebase(() => (id ? doc(firestore, 'internship_postings', id) : null), [firestore, id]);
+    const { data: internship, isLoading: isInternshipLoading } = useDoc<InternshipPosting>(internshipRef);
 
     const isLoading = isUserLoading || isInternshipLoading;
     

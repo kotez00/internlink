@@ -58,21 +58,6 @@ interface InternshipFormProps {
   internship?: InternshipPosting;
 }
 
-function createSlug(title: string, companyName: string): string {
-  const base = `${title} at ${companyName}`
-    .toLowerCase()
-    .replace(/&/g, 'and') // Replace & with 'and'
-    .replace(/[^\w\s-]/g, '') // Remove all non-word, non-space, non-hyphen chars
-    .trim()
-    .replace(/\s+/g, '-') // Replace spaces with -
-    .replace(/-+/g, '-'); // Replace multiple - with single -
-
-  // Generate a short random string to ensure uniqueness
-  const uniquePart = Math.random().toString(36).substring(2, 8);
-  
-  return `${base}-${uniquePart}`;
-}
-
 export function InternshipForm({ internship }: InternshipFormProps) {
   const { toast } = useToast();
   const router = useRouter();
@@ -88,9 +73,8 @@ export function InternshipForm({ internship }: InternshipFormProps) {
     resolver: zodResolver(formSchema),
     defaultValues: internship ? {
         ...internship,
-        // Handle both string and string[] for requirements and skills for backward compatibility
-        requirements: Array.isArray(internship.requirements) ? internship.requirements.join('\n') : internship.requirements,
-        skills: Array.isArray(internship.skills) ? internship.skills.join(', ') : internship.skills,
+        requirements: Array.isArray(internship.requirements) ? internship.requirements.join('\n') : (internship.requirements || ''),
+        skills: Array.isArray(internship.skills) ? internship.skills.join(', ') : (internship.skills || ''),
     } : {
       title: '',
       internshipType: 'Full-time',
@@ -122,13 +106,11 @@ export function InternshipForm({ internship }: InternshipFormProps) {
             
             const parsedData = await parseInternshipPdf({ pdfDataUri });
 
-            // Using reset to update all fields at once
             form.reset({
-                ...form.getValues(), // Keep existing values not returned by AI
-                ...parsedData, // Overwrite with AI-parsed data
-                // Ensure array data from AI is handled correctly for the form's string fields
-                requirements: Array.isArray(parsedData.requirements) ? parsedData.requirements.join('\n') : parsedData.requirements,
-                skills: Array.isArray(parsedData.skills) ? parsedData.skills.join(', ') : parsedData.skills,
+                ...form.getValues(),
+                ...parsedData,
+                requirements: Array.isArray(parsedData.requirements) ? parsedData.requirements.join('\n') : (parsedData.requirements || ''),
+                skills: Array.isArray(parsedData.skills) ? parsedData.skills.join(', ') : (parsedData.skills || ''),
                 applicationDeadline: parsedData.applicationDeadline ? new Date(parsedData.applicationDeadline).toISOString() : form.getValues('applicationDeadline'),
             });
             
@@ -155,7 +137,6 @@ export function InternshipForm({ internship }: InternshipFormProps) {
         });
     } finally {
         setIsParsing(false);
-        // Reset file input so the same file can be uploaded again if needed
         if (event.target) {
             event.target.value = '';
         }
@@ -193,7 +174,6 @@ export function InternshipForm({ internship }: InternshipFormProps) {
         })
       : addDocumentNonBlocking(collection(firestore, 'internship_postings'), {
           ...processedPayload,
-          slug: createSlug(values.title, companyProfile.companyName),
           companyProfileId: user.uid,
           status: 'open' as const,
           postedDate: new Date().toISOString(),
