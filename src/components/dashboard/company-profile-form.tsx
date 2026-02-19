@@ -17,9 +17,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { CompanyProfile } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
-import { useFirebase } from '@/firebase';
-import { doc, setDoc } from 'firebase/firestore';
-import { useRouter } from 'next/navigation';
+import { useFirebase, setDocumentNonBlocking } from '@/firebase';
+import { doc } from 'firebase/firestore';
 
 const profileSchema = z.object({
   companyName: z.string().min(1, "Company name is required"),
@@ -38,7 +37,6 @@ const profileSchema = z.object({
 export function CompanyProfileForm({ profile }: { profile: CompanyProfile }) {
   const { toast } = useToast();
   const { firestore, user } = useFirebase();
-  const router = useRouter();
   
   const form = useForm<z.infer<typeof profileSchema>>({
     resolver: zodResolver(profileSchema),
@@ -57,28 +55,16 @@ export function CompanyProfileForm({ profile }: { profile: CompanyProfile }) {
     },
   });
 
-  async function onSubmit(values: z.infer<typeof profileSchema>) {
+  function onSubmit(values: z.infer<typeof profileSchema>) {
     if (!user) return;
     const profileRef = doc(firestore, 'users', user.uid, 'companyProfile', user.uid);
     
-    try {
-      await setDoc(profileRef, { ...values, updatedAt: new Date().toISOString() }, { merge: true });
-      
-      toast({
-        title: 'Profile Updated',
-        description: 'Your company profile has been saved successfully.',
-      });
-
-      router.push('/dashboard');
-
-    } catch (error) {
-        console.error("Error updating profile:", error);
-        toast({
-            variant: 'destructive',
-            title: 'Update Failed',
-            description: 'There was a problem saving your profile. Please try again.',
-        });
-    }
+    setDocumentNonBlocking(profileRef, { ...values, updatedAt: new Date().toISOString() }, { merge: true });
+    
+    toast({
+      title: 'Profile Updated',
+      description: 'Your company profile has been saved successfully.',
+    });
   }
 
   return (
