@@ -1,11 +1,13 @@
 'use client';
 import { useFirebase, useCollection, useMemoFirebase, useDoc } from "@/firebase";
-import { redirect, useParams, notFound } from "next/navigation";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { redirect, useParams } from "next/navigation";
 import { collection, query, where, doc } from 'firebase/firestore';
 import { InternshipPosting, InternshipApplication } from '@/lib/types';
-import { Loader2 } from 'lucide-react';
+import { Loader2, AlertTriangle } from 'lucide-react';
 import { ApplicantsTable } from "@/components/dashboard/company/applicants-table";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import Link from 'next/link';
 
 export default function ApplicantsPage() {
     const { user, firestore, isUserLoading } = useFirebase();
@@ -13,7 +15,7 @@ export default function ApplicantsPage() {
     const internshipId = params.id as string;
     
     const internshipRef = useMemoFirebase(() => (internshipId ? doc(firestore, 'internship_postings', internshipId) : null), [firestore, internshipId]);
-    const { data: internship, isLoading: isInternshipLoading } = useDoc<InternshipPosting>(internshipRef);
+    const { data: internship, isLoading: isInternshipLoading, error: internshipError } = useDoc<InternshipPosting>(internshipRef);
 
     const applicationsCollectionRef = useMemoFirebase(() => collection(firestore, 'internship_applications'), [firestore]);
     const applicationsQuery = useMemoFirebase(() => {
@@ -40,8 +42,25 @@ export default function ApplicantsPage() {
     }
 
     if (!internship) {
-        notFound();
-        return null;
+        return (
+            <div className="container mx-auto p-4">
+                 <Alert variant="destructive">
+                    <AlertTriangle className="h-4 w-4" />
+                    <AlertTitle>Error Loading Internship</AlertTitle>
+                    <AlertDescription>
+                        We couldn't load the internship for which you are trying to view applicants. It may have been deleted or there could be a permission issue.
+                        {internshipError && (
+                            <pre className="mt-4 whitespace-pre-wrap rounded-md bg-muted p-4 font-mono text-xs">
+                                {internshipError.message}
+                            </pre>
+                        )}
+                         <Button asChild variant="outline" className="mt-4">
+                            <Link href="/dashboard/internships">Back to Internships</Link>
+                        </Button>
+                    </AlertDescription>
+                </Alert>
+            </div>
+        );
     }
     
     // Security check: only the company that posted the internship can view applicants
