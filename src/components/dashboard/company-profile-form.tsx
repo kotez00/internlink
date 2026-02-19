@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import {
   Form,
   FormControl,
+  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -20,6 +21,11 @@ import { useToast } from '@/hooks/use-toast';
 import { useFirebase, setDocumentNonBlocking } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
+import { useState, useRef } from 'react';
+import { ref as storageRef, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
+import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
+import { UploadCloud, Loader2 } from 'lucide-react';
+import { Progress } from '../ui/progress';
 
 const profileSchema = z.object({
   companyName: z.string().min(1, "Company name is required"),
@@ -38,7 +44,11 @@ const profileSchema = z.object({
 
 export function CompanyProfileForm({ profile }: { profile: CompanyProfile }) {
   const { toast } = useToast();
-  const { firestore, user } = useFirebase();
+  const { firestore, user, storage } = useFirebase();
+  
+  const [isUploading, setIsUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   
   const form = useForm<z.infer<typeof profileSchema>>({
     resolver: zodResolver(profileSchema),
@@ -58,6 +68,45 @@ export function CompanyProfileForm({ profile }: { profile: CompanyProfile }) {
     },
   });
 
+  const logoUrl = form.watch('logoUrl');
+
+  const handleLogoUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file || !user) return;
+
+    setIsUploading(true);
+    setUploadProgress(0);
+
+    const logoStorageRef = storageRef(storage, `company-logos/${user.uid}/${file.name}`);
+    const uploadTask = uploadBytesResumable(logoStorageRef, file);
+
+    uploadTask.on('state_changed', 
+      (snapshot) => {
+        const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
+        setUploadProgress(progress);
+      }, 
+      (error) => {
+        setIsUploading(false);
+        toast({
+          variant: 'destructive',
+          title: 'Upload Failed',
+          description: error.message,
+        });
+      }, 
+      () => {
+        getDownloadURL(uploadTask.snapshot.ref).then((downloadURL) => {
+          form.setValue('logoUrl', downloadURL, { shouldValidate: true });
+          setIsUploading(false);
+          toast({
+            title: 'Logo Uploaded',
+            description: 'Your new company logo has been uploaded. Remember to save your profile changes.',
+          });
+        });
+      }
+    );
+  };
+
+
   function onSubmit(values: z.infer<typeof profileSchema>) {
     if (!user) return;
     const profileRef = doc(firestore, 'users', user.uid, 'companyProfile', user.uid);
@@ -70,6 +119,8 @@ export function CompanyProfileForm({ profile }: { profile: CompanyProfile }) {
     });
   }
 
+  const getInitials = (name: string) => name?.split(' ').map(n => n[0]).join('').toUpperCase() || '';
+
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
@@ -79,6 +130,51 @@ export function CompanyProfileForm({ profile }: { profile: CompanyProfile }) {
             <CardDescription>Provide details about your company to attract the best talent.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
+            
+             <FormField
+                control={form.control}
+                name="logoUrl"
+                render={({ field }) => (
+                    <FormItem>
+                        <FormLabel>Company Logo</FormLabel>
+                        <div className="flex items-center gap-4">
+                            <Avatar className="h-20 w-20">
+                                <AvatarImage src={logoUrl} alt={form.getValues('companyName')} />
+                                <AvatarFallback className="text-2xl">{getInitials(form.getValues('companyName'))}</AvatarFallback>
+                            </Avatar>
+                            <div className="flex-1 space-y-2">
+                                <Input
+                                    type="file"
+                                    accept="image/png, image/jpeg, image/gif"
+                                    ref={fileInputRef}
+                                    className="hidden"
+                                    onChange={handleLogoUpload}
+                                    disabled={isUploading}
+                                />
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={() => fileInputRef.current?.click()}
+                                    disabled={isUploading}
+                                >
+                                    {isUploading ? (
+                                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                    ) : (
+                                        <UploadCloud className="mr-2 h-4 w-4" />
+                                    )}
+                                    Upload Logo
+                                </Button>
+                                {isUploading && <Progress value={uploadProgress} className="w-full" />}
+                                <FormDescription>
+                                    Recommended: a square image, under 2MB.
+                                </FormDescription>
+                            </div>
+                        </div>
+                         <FormMessage />
+                    </FormItem>
+                )}
+            />
+
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <FormField
                 control={form.control}
@@ -148,21 +244,6 @@ export function CompanyProfileForm({ profile }: { profile: CompanyProfile }) {
                 )}
                 />
                 <FormField
-                control={form.control}
-                name="logoUrl"
-                render={({ field }) => (
-                    <FormItem>
-                    <FormLabel>Logo URL</FormLabel>
-                    <FormControl>
-                        <Input placeholder="https://innovatecorp.com/logo.png" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                    </FormItem>
-                )}
-                />
-            </div>
-             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                 <FormField
                     control={form.control}
                     name="headquartersLocation"
                     render={({ field }) => (
@@ -174,21 +255,21 @@ export function CompanyProfileForm({ profile }: { profile: CompanyProfile }) {
                         <FormMessage />
                         </FormItem>
                     )}
-                    />
-                <FormField
-                    control={form.control}
-                    name="foundedDate"
-                    render={({ field }) => (
-                        <FormItem>
-                        <FormLabel>Founded Date</FormLabel>
-                        <FormControl>
-                            <Input type="date" {...field} value={field.value ?? ''} />
-                        </FormControl>
-                        <FormMessage />
-                        </FormItem>
-                    )}
                 />
             </div>
+            <FormField
+                control={form.control}
+                name="foundedDate"
+                render={({ field }) => (
+                    <FormItem>
+                    <FormLabel>Founded Date</FormLabel>
+                    <FormControl>
+                        <Input type="date" {...field} value={field.value ?? ''} />
+                    </FormControl>
+                    <FormMessage />
+                    </FormItem>
+                )}
+            />
             <FormField
               control={form.control}
               name="description"
@@ -272,5 +353,3 @@ export function CompanyProfileForm({ profile }: { profile: CompanyProfile }) {
     </Form>
   );
 }
-
-    
