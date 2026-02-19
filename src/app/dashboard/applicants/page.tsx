@@ -18,7 +18,7 @@ export default function AllApplicantsPage() {
     if (!user || !userProfile || userProfile.role !== 'company') return null;
     return query(
         applicationsCollectionRef, 
-        where('_authorizedUsers', 'array-contains', user.uid)
+        where('companyUserId', '==', user.uid)
     );
   }, [applicationsCollectionRef, user, userProfile]);
 
