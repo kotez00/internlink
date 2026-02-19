@@ -1,4 +1,3 @@
-
 'use client'
 
 import { Button } from '@/components/ui/button'
@@ -11,7 +10,7 @@ export default function GlobalError({
   reset,
 }: {
   error: Error & { digest?: string }
-  reset: () => void
+  reset?: () => void
 }) {
   return (
     <html lang="en">
@@ -61,9 +60,11 @@ export default function GlobalError({
               )}
             </CardContent>
             <CardFooter className="flex flex-col gap-4 sm:flex-row sm:justify-center">
-              <Button onClick={() => reset()}>
-                Try Again
-              </Button>
+              {reset && (
+                <Button onClick={() => reset()}>
+                  Try Again
+                </Button>
+              )}
               <Button variant="outline" asChild>
                 <Link href="/">
                   Go to Homepage
