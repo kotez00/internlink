@@ -65,11 +65,11 @@ export default function InternshipDetailPage() {
             description: `Your application for ${internship.title} has been submitted.`,
         });
       })
-      .catch(() => {
+      .catch((error: any) => {
          toast({
             variant: 'destructive',
             title: 'Application Failed',
-            description: 'There was an error submitting your application. Please try again.',
+            description: error.message || 'There was an error submitting your application. Please try again.',
         });
       })
       .finally(() => {
@@ -216,3 +216,5 @@ export default function InternshipDetailPage() {
     </div>
   );
 }
+
+    
