@@ -91,6 +91,9 @@ export type InternshipPosting = {
   updatedAt: string;
   companyName: string;
   companyLogoUrl?: string;
+  companyIndustry?: string;
+  companyDescription?: string;
+  companyWebsiteUrl?: string;
 };
 
 export type InternshipApplication = {
@@ -112,5 +115,3 @@ export type Skill = {
   name: string;
   description?: string;
 };
-
-    

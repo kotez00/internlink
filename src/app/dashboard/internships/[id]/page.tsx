@@ -2,7 +2,7 @@
 
 import { useFirebase, useDoc, useMemoFirebase, useCollection } from '@/firebase';
 import { redirect, notFound, useParams } from 'next/navigation';
-import { InternshipPosting, CompanyProfile, InternshipApplication } from '@/lib/types';
+import { InternshipPosting, InternshipApplication } from '@/lib/types';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { MapPin, Briefcase, Clock, Building, Globe, Loader2, Users, DollarSign, Calendar } from 'lucide-react';
@@ -29,12 +29,6 @@ export default function InternshipDetailPage() {
     [firestore, internshipId]
   );
   const { data: internship, isLoading: isInternshipLoading, error: internshipError } = useDoc<InternshipPosting>(internshipRef);
-
-  const companyProfileRef = useMemoFirebase(
-    () => (internship ? doc(firestore, 'users', internship.companyProfileId, 'companyProfile', internship.companyProfileId) : null),
-    [firestore, internship]
-  );
-  const { data: company, isLoading: isCompanyLoading } = useDoc<CompanyProfile>(companyProfileRef);
 
   const applicationsCollectionRef = useMemoFirebase(() => collection(firestore, 'internship_applications'), [firestore]);
   const existingApplicationQuery = useMemoFirebase(() => {
@@ -83,7 +77,7 @@ export default function InternshipDetailPage() {
       });
   };
 
-  const isLoading = isUserLoading || isProfileLoading || isInternshipLoading || isCompanyLoading || isLoadingApplications;
+  const isLoading = isUserLoading || isProfileLoading || isInternshipLoading || isLoadingApplications;
 
   if (isLoading) {
     return (
@@ -116,7 +110,7 @@ export default function InternshipDetailPage() {
       <div className="md:col-span-2 space-y-6">
         <div className="space-y-2">
             <h1 className="font-headline text-4xl font-bold">{internship.title}</h1>
-            <p className="text-xl text-muted-foreground">{company?.companyName}</p>
+            <p className="text-xl text-muted-foreground">{internship.companyName}</p>
         </div>
         
         <div className="flex flex-wrap gap-4 text-sm text-muted-foreground">
@@ -165,26 +159,26 @@ export default function InternshipDetailPage() {
       </div>
 
       <div className="space-y-6">
-        {company && (
+        {internship.companyName && (
           <Card>
             <CardHeader className="items-center">
-              {company.logoUrl && (
+              {internship.companyLogoUrl && (
                 <Image
-                  src={company.logoUrl}
-                  alt={`${company.companyName} logo`}
+                  src={internship.companyLogoUrl}
+                  alt={`${internship.companyName} logo`}
                   width={80}
                   height={80}
                   className="rounded-full border p-1"
                 />
               )}
-              <CardTitle className="font-headline text-center">{company.companyName}</CardTitle>
+              <CardTitle className="font-headline text-center">{internship.companyName}</CardTitle>
               <div className="flex flex-wrap justify-center gap-x-4 gap-y-2 text-sm text-muted-foreground">
-                  <span className="flex items-center gap-1"><Building className="h-4 w-4" /> {company.industry}</span>
-                  {company.websiteUrl && <a href={company.websiteUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 hover:text-primary"><Globe className="h-4 w-4" /> Website</a>}
+                  <span className="flex items-center gap-1"><Building className="h-4 w-4" /> {internship.companyIndustry}</span>
+                  {internship.companyWebsiteUrl && <a href={internship.companyWebsiteUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 hover:text-primary"><Globe className="h-4 w-4" /> Website</a>}
               </div>
             </CardHeader>
             <CardContent>
-              <p className="text-sm text-center text-muted-foreground">{company.description}</p>
+              <p className="text-sm text-center text-muted-foreground">{internship.companyDescription}</p>
             </CardContent>
           </Card>
         )}

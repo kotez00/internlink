@@ -162,6 +162,9 @@ export function InternshipForm({ internship }: InternshipFormProps) {
       skills: values.skills ? values.skills.split(',').map(skill => skill.trim()).filter(skill => skill !== '') : [],
       companyName: companyProfile.companyName,
       companyLogoUrl: companyProfile.logoUrl || '',
+      companyIndustry: companyProfile.industry || '',
+      companyDescription: companyProfile.description || '',
+      companyWebsiteUrl: companyProfile.websiteUrl || '',
     };
 
     const submissionPromise = internship
