@@ -24,8 +24,8 @@ const ParseInternshipPdfOutputSchema = z.object({
     internshipType: z.enum(['Full-time', 'Part-time', 'Contract']).describe("The type of internship."),
     description: z.string().describe("A comprehensive description of the internship."),
     responsibilities: z.string().optional().describe("A list of key duties and tasks, formatted as a single string with each responsibility on a new line."),
-    requirements: z.string().describe("Specific qualifications and skills required, formatted as a single string with each requirement on a new line."),
-    skills: z.string().optional().describe("A comma-separated list of key skills required for this internship."),
+    requirements: z.array(z.string()).describe("A list of specific qualifications and skills required."),
+    skills: z.array(z.string()).optional().describe("A list of key skills required for this internship."),
     location: z.string().describe("The location where the internship will take place."),
     duration: z.string().describe("The expected duration of the internship."),
     isPaid: z.boolean().describe("Whether the internship is a paid position."),
@@ -55,8 +55,8 @@ Extract the following details:
 - internshipType: The type of employment (must be one of 'Full-time', 'Part-time', 'Contract').
 - description: The overall summary of the internship.
 - responsibilities: The key duties and tasks. Format this as a single string, with each responsibility on a new line.
-- requirements: The qualifications and prerequisites. Format this as a single string, with each requirement on a new line.
-- skills: A comma-separated string of required skills (e.g., "JavaScript, Figma, Project Management").
+- requirements: The qualifications and prerequisites. This should be a list of strings.
+- skills: A list of required skills (e.g., ["JavaScript", "Figma", "Project Management"]).
 - location: The work location (e.g., "Remote", "New York, NY").
 - duration: The length of the internship (e.g., "3 months", "Summer 2024").
 - isPaid: A boolean indicating if the internship is paid. Infer this from words like "paid", "unpaid", "stipend", or a specific salary/wage.

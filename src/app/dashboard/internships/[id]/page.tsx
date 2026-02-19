@@ -104,6 +104,12 @@ export default function InternshipDetailPage() {
   }
 
   const isCompanyOwner = userProfile?.role === 'company' && user.uid === internship.companyProfileId;
+  
+  // Handle both string[] and string for requirements to support old data.
+  const requirementsList = Array.isArray(internship.requirements) 
+    ? internship.requirements 
+    : (internship.requirements || '').split('\n').filter(r => r.trim() !== '');
+
 
   return (
     <div className="grid md:grid-cols-3 gap-8">
@@ -150,7 +156,7 @@ export default function InternshipDetailPage() {
           </CardHeader>
           <CardContent>
             <ul className="list-disc space-y-2 pl-5">
-              {internship.requirements.map((req, index) => (
+              {requirementsList.map((req, index) => (
                 <li key={index}>{req}</li>
               ))}
             </ul>

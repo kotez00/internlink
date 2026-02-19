@@ -29,6 +29,7 @@ import { format } from 'date-fns';
 import { Calendar } from '../ui/calendar';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
+import { parseInternshipPdf } from '@/ai/flows/parse-internship-pdf-flow';
 
 const formSchema = z.object({
   title: z.string().min(1, "Title is required"),
@@ -72,8 +73,9 @@ export function InternshipForm({ internship }: InternshipFormProps) {
     resolver: zodResolver(formSchema),
     defaultValues: internship ? {
         ...internship,
-        requirements: internship.requirements.join('\n'),
-        skills: internship.skills?.join(', '),
+        // Handle both string and string[] for requirements and skills for backward compatibility
+        requirements: Array.isArray(internship.requirements) ? internship.requirements.join('\n') : internship.requirements,
+        skills: Array.isArray(internship.skills) ? internship.skills.join(', ') : internship.skills,
     } : {
       title: '',
       internshipType: 'Full-time',
@@ -103,13 +105,15 @@ export function InternshipForm({ internship }: InternshipFormProps) {
         reader.onload = async () => {
             const pdfDataUri = reader.result as string;
             
-            const { parseInternshipPdf } = await import('@/ai/flows/parse-internship-pdf-flow');
             const parsedData = await parseInternshipPdf({ pdfDataUri });
 
             // Using reset to update all fields at once
             form.reset({
                 ...form.getValues(), // Keep existing values not returned by AI
                 ...parsedData, // Overwrite with AI-parsed data
+                // Ensure array data from AI is handled correctly for the form's string fields
+                requirements: Array.isArray(parsedData.requirements) ? parsedData.requirements.join('\n') : parsedData.requirements,
+                skills: Array.isArray(parsedData.skills) ? parsedData.skills.join(', ') : parsedData.skills,
                 applicationDeadline: parsedData.applicationDeadline ? new Date(parsedData.applicationDeadline).toISOString() : form.getValues('applicationDeadline'),
             });
             
