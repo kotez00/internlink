@@ -13,23 +13,46 @@ import {
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuTrigger,
+  DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
-import { MoreHorizontal, Loader2, User, Mail, Calendar } from "lucide-react"
+import { MoreHorizontal, Loader2 } from "lucide-react"
 import { Card, CardContent } from "@/components/ui/card"
-import { useDoc, useFirebase, useMemoFirebase } from "@/firebase"
+import { useDoc, useFirebase, useMemoFirebase, updateDocumentNonBlocking } from "@/firebase"
 import { doc } from "firebase/firestore"
 import { User as AppUser, InternshipApplication, StudentProfile } from "@/lib/types"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+import { useToast } from "@/hooks/use-toast"
+import { cn } from "@/lib/utils"
+
+const statusConfig: Record<InternshipApplication['status'], { label: string; color: string; }> = {
+    submitted: { label: 'Submitted', color: 'bg-blue-500' },
+    reviewed: { label: 'Reviewed', color: 'bg-yellow-500' },
+    shortlisted: { label: 'Shortlisted', color: 'bg-green-500' },
+    rejected: { label: 'Rejected', color: 'bg-red-500' },
+    accepted: { label: 'Accepted', color: 'bg-purple-500' },
+};
+
 
 function ApplicantRow({ application }: { application: InternshipApplication }) {
     const { firestore } = useFirebase();
+    const { toast } = useToast();
+
     const studentUserRef = useMemoFirebase(() => doc(firestore, 'users', application.studentUserId), [firestore, application.studentUserId]);
     const { data: studentUser, isLoading: isUserLoading } = useDoc<AppUser>(studentUserRef);
     
     const studentProfileRef = useMemoFirebase(() => doc(firestore, 'users', application.studentUserId, 'studentProfile', application.studentUserId), [firestore, application.studentUserId]);
     const { data: studentProfile, isLoading: isProfileLoading } = useDoc<StudentProfile>(studentProfileRef);
+    
+    const handleStatusUpdate = (newStatus: InternshipApplication['status']) => {
+        const applicationRef = doc(firestore, 'internship_applications', application.id);
+        updateDocumentNonBlocking(applicationRef, { status: newStatus, updatedAt: new Date().toISOString() });
+        toast({
+            title: "Status Updated",
+            description: `${studentUser?.name || 'Applicant'}'s status set to ${newStatus}.`
+        });
+    };
     
     if (isUserLoading || isProfileLoading) {
         return (
@@ -52,6 +75,7 @@ function ApplicantRow({ application }: { application: InternshipApplication }) {
     }
 
     const getInitials = (name: string) => name?.split(' ').map(n => n[0]).join('').toUpperCase() || '';
+    const currentStatus = statusConfig[application.status];
 
     return (
          <TableRow>
@@ -71,7 +95,10 @@ function ApplicantRow({ application }: { application: InternshipApplication }) {
                 {new Date(application.applicationDate).toLocaleDateString()}
             </TableCell>
             <TableCell>
-                <Badge variant="secondary">{application.status}</Badge>
+                <Badge variant="secondary" className="flex items-center gap-1.5 capitalize">
+                    <div className={cn("h-2 w-2 rounded-full", currentStatus.color)}></div>
+                    {application.status}
+                </Badge>
             </TableCell>
             <TableCell>
                 <DropdownMenu>
@@ -83,11 +110,21 @@ function ApplicantRow({ application }: { application: InternshipApplication }) {
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
                         <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                        <DropdownMenuItem>View Profile</DropdownMenuItem>
-                        <DropdownMenuItem>View Application</DropdownMenuItem>
+                        <DropdownMenuItem disabled>View Profile</DropdownMenuItem>
+                        <DropdownMenuSeparator />
                         <DropdownMenuLabel>Update Status</DropdownMenuLabel>
-                        <DropdownMenuItem>Shortlist</DropdownMenuItem>
-                        <DropdownMenuItem>Reject</DropdownMenuItem>
+                        <DropdownMenuItem onSelect={() => handleStatusUpdate('reviewed')} disabled={application.status === 'reviewed'}>
+                            Mark as Reviewed
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onSelect={() => handleStatusUpdate('shortlisted')} disabled={application.status === 'shortlisted'}>
+                            Shortlist
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onSelect={() => handleStatusUpdate('accepted')} disabled={application.status === 'accepted'}>
+                            Accept
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onSelect={() => handleStatusUpdate('rejected')} disabled={application.status === 'rejected'} className="text-destructive focus:bg-destructive/10 focus:text-destructive">
+                            Reject
+                        </DropdownMenuItem>
                     </DropdownMenuContent>
                 </DropdownMenu>
             </TableCell>
