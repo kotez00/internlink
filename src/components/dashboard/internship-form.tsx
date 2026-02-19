@@ -16,12 +16,12 @@ import {
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
-import { InternshipPosting } from '@/lib/types';
+import { CompanyProfile, InternshipPosting } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { useState, useRef } from 'react';
 import { CalendarIcon, UploadCloud, Loader2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useFirebase, addDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase';
+import { useFirebase, useDoc, useMemoFirebase, addDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase';
 import { collection, doc } from 'firebase/firestore';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { cn } from '@/lib/utils';
@@ -65,6 +65,8 @@ export function InternshipForm({ internship }: InternshipFormProps) {
   const [isParsing, setIsParsing] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  const companyProfileRef = useMemoFirebase(() => (user ? doc(firestore, 'users', user.uid, 'companyProfile', user.uid) : null), [user, firestore]);
+  const { data: companyProfile, isLoading: isProfileLoading } = useDoc<CompanyProfile>(companyProfileRef);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -143,7 +145,7 @@ export function InternshipForm({ internship }: InternshipFormProps) {
 
 
   function onValidSubmit(values: z.infer<typeof formSchema>) {
-    if (!user || !firestore) {
+    if (!user || !firestore || !companyProfile) {
       toast({
         variant: 'destructive',
         title: 'Authentication Error',
@@ -158,6 +160,8 @@ export function InternshipForm({ internship }: InternshipFormProps) {
       ...values,
       requirements: values.requirements.split('\n').filter(req => req.trim() !== ''),
       skills: values.skills ? values.skills.split(',').map(skill => skill.trim()).filter(skill => skill !== '') : [],
+      companyName: companyProfile.companyName,
+      companyLogoUrl: companyProfile.logoUrl || '',
     };
 
     const submissionPromise = internship
@@ -203,6 +207,16 @@ export function InternshipForm({ internship }: InternshipFormProps) {
       description: 'Please review the form and fill out all required fields.',
     });
   }
+
+  if (isProfileLoading) {
+      return (
+          <div className="flex h-48 items-center justify-center">
+              <Loader2 className="mr-2 h-6 w-6 animate-spin" />
+              <span>Loading form...</span>
+          </div>
+      );
+  }
+
 
   return (
     <div className="space-y-8">

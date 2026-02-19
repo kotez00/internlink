@@ -89,6 +89,8 @@ export type InternshipPosting = {
   vacancies?: number;
   createdAt: string;
   updatedAt: string;
+  companyName: string;
+  companyLogoUrl?: string;
 };
 
 export type InternshipApplication = {
