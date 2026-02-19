@@ -14,28 +14,30 @@ import {FirestorePermissionError} from '@/firebase/errors';
 
 /**
  * Initiates a setDoc operation for a document reference.
- * Returns a promise that resolves on success or rejects on failure.
+ * Does NOT await the write operation internally.
  */
 export function setDocumentNonBlocking(docRef: DocumentReference, data: any, options: SetOptions) {
-  return setDoc(docRef, data, options).catch(error => {
+  setDoc(docRef, data, options).catch(error => {
     errorEmitter.emit(
       'permission-error',
       new FirestorePermissionError({
         path: docRef.path,
-        operation: options && 'merge' in options ? 'update' : 'create',
+        operation: 'write', // or 'create'/'update' based on options
         requestResourceData: data,
       })
-    );
-    throw error; // Re-throw the error to be caught by the caller
-  });
+    )
+  })
+  // Execution continues immediately
 }
+
 
 /**
  * Initiates an addDoc operation for a collection reference.
- * Returns a promise that resolves on success or rejects on failure.
+ * Does NOT await the write operation internally.
+ * Returns the Promise for the new doc ref, but typically not awaited by caller.
  */
 export function addDocumentNonBlocking(colRef: CollectionReference, data: any) {
-  return addDoc(colRef, data)
+  const promise = addDoc(colRef, data)
     .catch(error => {
       errorEmitter.emit(
         'permission-error',
@@ -44,17 +46,18 @@ export function addDocumentNonBlocking(colRef: CollectionReference, data: any) {
           operation: 'create',
           requestResourceData: data,
         })
-      );
-      throw error; // Re-throw the error
+      )
     });
+  return promise;
 }
+
 
 /**
  * Initiates an updateDoc operation for a document reference.
- * Returns a promise that resolves on success or rejects on failure.
+ * Does NOT await the write operation internally.
  */
 export function updateDocumentNonBlocking(docRef: DocumentReference, data: any) {
-  return updateDoc(docRef, data)
+  updateDoc(docRef, data)
     .catch(error => {
       errorEmitter.emit(
         'permission-error',
@@ -63,17 +66,17 @@ export function updateDocumentNonBlocking(docRef: DocumentReference, data: any) 
           operation: 'update',
           requestResourceData: data,
         })
-      );
-      throw error; // Re-throw the error
+      )
     });
 }
 
+
 /**
  * Initiates a deleteDoc operation for a document reference.
- * Returns a promise that resolves on success or rejects on failure.
+ * Does NOT await the write operation internally.
  */
 export function deleteDocumentNonBlocking(docRef: DocumentReference) {
-  return deleteDoc(docRef)
+  deleteDoc(docRef)
     .catch(error => {
       errorEmitter.emit(
         'permission-error',
@@ -81,7 +84,6 @@ export function deleteDocumentNonBlocking(docRef: DocumentReference) {
           path: docRef.path,
           operation: 'delete',
         })
-      );
-      throw error; // Re-throw the error
+      )
     });
 }
