@@ -106,30 +106,30 @@ service cloud.firestore {
     // --------------------------------
 
     /**
-     * @description Rules for a user's root document. A user can create their own document,
-     *   and can only read or modify their own data. Listing all users is forbidden.
+     * @description Rules for a user's root document. A user can read/modify their own
+     *   data. Other signed-in users can read basic info. Listing all users is forbidden.
      * @path /users/{userId}
-     * @allow (create) An authenticated user with UID 'user_abc' creating their own document at /users/user_abc.
-     * @deny (get) User 'user_abc' trying to read the document at /users/user_xyz.
-     * @principle Restricts access to a user's own data tree and enforces self-creation.
+     * @allow (get) An authenticated user reading another user's basic public info.
+     * @deny (list) Any user trying to list all user documents.
+     * @principle Restricts access to a user's own data tree, while allowing public profile reads.
      */
     match /users/{userId} {
-      allow get: if isOwner(userId);
+      allow get: if isSignedIn();
       allow list: if false;
       allow create: if isOwner(userId) && request.resource.data.id == userId;
       allow update: if isOwner(userId);
       allow delete: if isOwner(userId);
 
       /**
-       * @description Rules for a student's profile, a singleton document in a subcollection.
-       *   Only the owner of the user account can manage this profile.
+       * @description Rules for a student's profile. Any signed-in user can view a public profile,
+       *   but only the owner can modify it.
        * @path /users/{userId}/studentProfile/{profileId}
-       * @allow (create) User 'user_abc' creating their profile at /users/user_abc/studentProfile/user_abc.
-       * @deny (update) User 'user_xyz' trying to update a profile at /users/user_abc/studentProfile/user_abc.
-       * @principle Enforces document ownership within a user's data tree.
+       * @allow (get) User 'company_xyz' viewing the public profile of applicant 'student_abc'.
+       * @deny (update) User 'student_xyz' trying to update a profile for 'student_abc'.
+       * @principle Allows public profile discovery while enforcing ownership for writes.
        */
       match /studentProfile/{profileId} {
-        allow get, list: if isOwner(userId);
+        allow get, list: if isSignedIn();
         allow create: if isOwner(userId) && profileId == userId && request.resource.data.userId == userId;
         allow update: if isOwner(userId) && request.resource.data.userId == resource.data.userId;
         allow delete: if isOwner(userId);
@@ -166,15 +166,15 @@ service cloud.firestore {
       }
 
       /**
-       * @description Rules for a company's profile, a singleton document in a subcollection.
-       *   Only the owner of the user account can manage this profile.
+       * @description Rules for a company's profile. Any signed-in user can view a public profile,
+       *  but only the owner of the user account can manage this profile.
        * @path /users/{userId}/companyProfile/{profileId}
-       * @allow (create) User 'company_user_abc' creating their profile at /users/company_user_abc/companyProfile/company_user_abc.
-       * @deny (get) User 'user_xyz' trying to read a profile at /users/company_user_abc/companyProfile/company_user_abc.
-       * @principle Enforces document ownership within a user's data tree.
+       * @allow (get) A student user viewing a company's public profile page.
+       * @deny (create) User 'user_xyz' trying to create a profile for 'company_user_abc'.
+       * @principle Enforces document ownership for writes while allowing public reads.
        */
       match /companyProfile/{profileId} {
-        allow get, list: if isOwner(userId);
+        allow get, list: if isSignedIn();
         allow create: if isOwner(userId) && profileId == userId && request.resource.data.userId == userId;
         allow update: if isOwner(userId) && request.resource.data.userId == resource.data.userId;
         allow delete: if isOwner(userId);
