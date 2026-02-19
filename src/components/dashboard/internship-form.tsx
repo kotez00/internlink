@@ -58,6 +58,21 @@ interface InternshipFormProps {
   internship?: InternshipPosting;
 }
 
+function createSlug(title: string, companyName: string): string {
+  const base = `${title} at ${companyName}`
+    .toLowerCase()
+    .replace(/&/g, 'and') // Replace & with 'and'
+    .replace(/[^\w\s-]/g, '') // Remove all non-word, non-space, non-hyphen chars
+    .trim()
+    .replace(/\s+/g, '-') // Replace spaces with -
+    .replace(/-+/g, '-'); // Replace multiple - with single -
+
+  // Generate a short random string to ensure uniqueness
+  const uniquePart = Math.random().toString(36).substring(2, 8);
+  
+  return `${base}-${uniquePart}`;
+}
+
 export function InternshipForm({ internship }: InternshipFormProps) {
   const { toast } = useToast();
   const router = useRouter();
@@ -178,6 +193,7 @@ export function InternshipForm({ internship }: InternshipFormProps) {
         })
       : addDocumentNonBlocking(collection(firestore, 'internship_postings'), {
           ...processedPayload,
+          slug: createSlug(values.title, companyProfile.companyName),
           companyProfileId: user.uid,
           status: 'open' as const,
           postedDate: new Date().toISOString(),

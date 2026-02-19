@@ -71,6 +71,7 @@ export type CompanyProfile = {
 
 export type InternshipPosting = {
   id: string;
+  slug: string;
   companyProfileId: string;
   title: string;
   internshipType?: 'Full-time' | 'Part-time' | 'Contract';

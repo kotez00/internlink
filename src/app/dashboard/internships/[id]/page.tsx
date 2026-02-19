@@ -1,6 +1,6 @@
 'use client';
 
-import { useFirebase, useDoc, useMemoFirebase } from '@/firebase';
+import { useFirebase, useCollection, useMemoFirebase } from '@/firebase';
 import { redirect, notFound, useParams } from 'next/navigation';
 import { InternshipPosting } from '@/lib/types';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -8,8 +8,8 @@ import { MapPin, Briefcase, Clock, Building, Globe, Loader2, Users, DollarSign, 
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { SmartMatchCard } from '@/components/dashboard/smart-match-card';
-import { ApplyButton } from '@/components/dashboard/apply-button'; // New Component
-import { doc } from 'firebase/firestore';
+import { ApplyButton } from '@/components/dashboard/apply-button';
+import { collection, query, where } from 'firebase/firestore';
 import Link from 'next/link';
 import { format } from 'date-fns';
 
@@ -17,14 +17,18 @@ export default function InternshipDetailPage() {
   const params = useParams();
   const { user, firestore, userProfile, isUserLoading, isProfileLoading } = useFirebase();
 
-  const internshipId = params.id as string;
+  const slug = params.id as string;
   
-  const internshipRef = useMemoFirebase(
-    () => (internshipId ? doc(firestore, 'internship_postings', internshipId) : null),
-    [firestore, internshipId]
+  const internshipsCollectionRef = useMemoFirebase(() => collection(firestore, 'internship_postings'), [firestore]);
+  
+  const internshipQuery = useMemoFirebase(
+      () => (slug ? query(internshipsCollectionRef, where('slug', '==', slug)) : null),
+      [internshipsCollectionRef, slug]
   );
-  // This is the primary data fetch. If this fails, the page fails.
-  const { data: internship, isLoading: isInternshipLoading, error: internshipError } = useDoc<InternshipPosting>(internshipRef);
+  
+  const { data: internships, isLoading: isInternshipLoading, error: internshipError } = useCollection<InternshipPosting>(internshipQuery);
+
+  const internship = internships?.[0];
 
   const isLoading = isUserLoading || isProfileLoading || isInternshipLoading;
 
@@ -37,13 +41,11 @@ export default function InternshipDetailPage() {
     );
   }
   
-  // If useDoc returns an error (e.g. permissions), throw it to the error boundary.
   if (internshipError) {
       throw internshipError;
   }
 
-  // If loading is finished and there's no data and no error, it means the doc doesn't exist.
-  if (!internship) {
+  if (!isLoading && !internship) {
     notFound();
     return null;
   }
@@ -53,10 +55,18 @@ export default function InternshipDetailPage() {
     return null;
   }
 
+  if (!internship) {
+      return (
+        <div className="flex h-full items-center justify-center">
+            <Loader2 className="h-8 w-8 animate-spin" />
+            <p className="ml-4">Loading internship details...</p>
+        </div>
+      );
+  }
+
 
   const isCompanyOwner = userProfile?.role === 'company' && user.uid === internship.companyProfileId;
   
-  // Handle both string[] and string for requirements to support old data.
   const requirementsList = Array.isArray(internship.requirements) 
     ? internship.requirements 
     : (internship.requirements || '').split('\n').filter(r => r.trim() !== '');
@@ -67,7 +77,6 @@ export default function InternshipDetailPage() {
       <div className="md:col-span-2 space-y-6">
         <div className="space-y-2">
             <h1 className="font-headline text-4xl font-bold">{internship.title}</h1>
-            {/* Use denormalized companyName, with a fallback */}
             <p className="text-xl text-muted-foreground">{internship.companyName || 'A Company'}</p>
         </div>
         
@@ -117,7 +126,6 @@ export default function InternshipDetailPage() {
       </div>
 
       <div className="space-y-6">
-        {/* Company info card now uses only denormalized data */}
         <Card>
             <CardHeader className="items-center">
               {internship.companyLogoUrl && (
@@ -142,7 +150,6 @@ export default function InternshipDetailPage() {
             }
         </Card>
 
-        {/* These components are user-role specific and contain their own data fetching */}
         {userProfile?.role === 'student' && <SmartMatchCard internshipId={internship.id} />}
         
         {userProfile?.role === 'student' && (
@@ -156,13 +163,13 @@ export default function InternshipDetailPage() {
         {isCompanyOwner && (
             <div className="space-y-2">
               <Button asChild size="lg" className="w-full">
-                <Link href={`/dashboard/internships/${internship.id}/applicants`}>
+                <Link href={`/dashboard/internships/${internship.slug}/applicants`}>
                   <Users className="mr-2 h-4 w-4" />
                   View Applicants
                 </Link>
               </Button>
               <Button asChild size="lg" variant="secondary" className="w-full">
-                <Link href={`/dashboard/internships/${internship.id}/edit`}>
+                <Link href={`/dashboard/internships/${internship.slug}/edit`}>
                   Edit Internship
                 </Link>
               </Button>
