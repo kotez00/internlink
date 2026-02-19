@@ -1,14 +1,14 @@
 'use client';
-import { useFirebase } from "@/firebase";
+import { useUser } from "@/firebase";
 import { redirect } from "next/navigation";
 import { InternshipForm } from "@/components/dashboard/internship-form";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Loader2 } from 'lucide-react';
 
 export default function NewInternshipPage() {
-    const { user, userProfile, isUserLoading, isProfileLoading } = useFirebase();
+    const { user, userProfile, isUserLoading, isProfileLoading } = useUser();
     
-    if (isUserLoading || isProfileLoading) {
+    if (isUserLoading || (user && isProfileLoading)) {
         return <div className="flex h-full items-center justify-center"><Loader2 className="animate-spin" /></div>;
     }
 

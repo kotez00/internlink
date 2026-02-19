@@ -1,12 +1,12 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { smartMatchInternshipForStudent } from '@/ai/flows/smart-match-internship-for-student';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { BrainCircuit, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { useDoc, useFirebase, useMemoFirebase } from '@/firebase';
+import { useDoc, useUser, useFirestore } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import { InternshipPosting, StudentProfile } from '@/lib/types';
 
@@ -92,15 +92,16 @@ export function SmartMatchCard({ internshipId }: { internshipId: string }) {
   const [isAnalyzing, setIsAnalyzing] = useState(false);
 
   const { toast } = useToast();
-  const { firestore, user } = useFirebase();
+  const firestore = useFirestore();
+  const { user } = useUser();
 
-  const studentProfileRef = useMemoFirebase(() => 
+  const studentProfileRef = useMemo(() => 
     user ? doc(firestore, 'users', user.uid, 'studentProfile', user.uid) : null, 
     [firestore, user]
   );
   const { data: studentProfile } = useDoc<StudentProfile>(studentProfileRef);
   
-  const internshipRef = useMemoFirebase(() => 
+  const internshipRef = useMemo(() => 
     doc(firestore, 'internship_postings', internshipId), 
     [firestore, internshipId]
   );

@@ -18,10 +18,10 @@ import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import { CompanyProfile, InternshipPosting } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
-import { useState, useRef } from 'react';
+import { useState, useRef, useMemo } from 'react';
 import { CalendarIcon, UploadCloud, Loader2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useFirebase, useDoc, useMemoFirebase, addDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase';
+import { useFirestore, useUser, useDoc, addDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase';
 import { collection, doc } from 'firebase/firestore';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { cn } from '@/lib/utils';
@@ -61,12 +61,13 @@ interface InternshipFormProps {
 export function InternshipForm({ internship }: InternshipFormProps) {
   const { toast } = useToast();
   const router = useRouter();
-  const { firestore, user } = useFirebase();
+  const firestore = useFirestore();
+  const { user } = useUser();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isParsing, setIsParsing] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const companyProfileRef = useMemoFirebase(() => (user ? doc(firestore, 'users', user.uid, 'companyProfile', user.uid) : null), [user, firestore]);
+  const companyProfileRef = useMemo(() => (user ? doc(firestore, 'users', user.uid, 'companyProfile', user.uid) : null), [user, firestore]);
   const { data: companyProfile, isLoading: isProfileLoading } = useDoc<CompanyProfile>(companyProfileRef);
 
   const form = useForm<z.infer<typeof formSchema>>({

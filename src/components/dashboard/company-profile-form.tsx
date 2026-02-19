@@ -18,7 +18,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { CompanyProfile } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
-import { useFirebase, setDocumentNonBlocking } from '@/firebase';
+import { useFirestore, useUser, setDocumentNonBlocking, useStorage } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { useState, useRef } from 'react';
@@ -44,7 +44,9 @@ const profileSchema = z.object({
 
 export function CompanyProfileForm({ profile }: { profile: CompanyProfile }) {
   const { toast } = useToast();
-  const { firestore, user, storage } = useFirebase();
+  const { firestore } = useFirestore();
+  const { user } = useUser();
+  const storage = useStorage();
   
   const [isUploading, setIsUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);

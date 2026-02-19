@@ -20,7 +20,7 @@ import { StudentProfile } from '@/lib/types';
 import { PlusCircle, Trash2, X } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useState } from 'react';
-import { useFirebase, setDocumentNonBlocking } from '@/firebase';
+import { useFirestore, useUser, setDocumentNonBlocking } from '@/firebase';
 import { doc } from 'firebase/firestore';
 
 const profileSchema = z.object({
@@ -61,7 +61,8 @@ const profileSchema = z.object({
 export function StudentProfileForm({ profile }: { profile: StudentProfile }) {
   const { toast } = useToast();
   const [skillInput, setSkillInput] = useState('');
-  const { firestore, user } = useFirebase();
+  const { firestore } = useFirestore();
+  const { user } = useUser();
   
   const form = useForm<z.infer<typeof profileSchema>>({
     resolver: zodResolver(profileSchema),

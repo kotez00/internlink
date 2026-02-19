@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useState } from 'react';
-import { useFirebase, useCollection, useMemoFirebase, addDocumentNonBlocking } from '@/firebase';
+import React, { useState, useMemo } from 'react';
+import { useUser, useCollection, useFirestore, addDocumentNonBlocking } from '@/firebase';
 import { collection, query, where } from 'firebase/firestore';
 import { InternshipApplication } from '@/lib/types';
 import { Button } from '@/components/ui/button';
@@ -15,15 +15,14 @@ interface ApplyButtonProps {
 }
 
 export function ApplyButton({ internshipId, companyProfileId, internshipTitle }: ApplyButtonProps) {
-    const { user, firestore, isUserLoading } = useFirebase();
+    const { user, isUserLoading } = useUser();
+    const firestore = useFirestore();
     const { toast } = useToast();
     const [isApplying, setIsApplying] = useState(false);
 
-    const applicationsCollectionRef = useMemoFirebase(() => collection(firestore, 'internship_applications'), [firestore]);
+    const applicationsCollectionRef = useMemo(() => collection(firestore, 'internship_applications'), [firestore]);
     
-    // This query is designed to work with the Firestore security rules.
-    // It filters applications for the current user and the specific internship.
-    const existingApplicationQuery = useMemoFirebase(() => {
+    const existingApplicationQuery = useMemo(() => {
         if (!user || !internshipId) return null;
         return query(
             applicationsCollectionRef,
@@ -34,7 +33,6 @@ export function ApplyButton({ internshipId, companyProfileId, internshipTitle }:
 
     const { data: existingApplications, isLoading: isLoadingApplications, error: applicationsError } = useCollection<InternshipApplication>(existingApplicationQuery);
     
-    // Throw error to be caught by the page's error boundary if the query fails.
     if (applicationsError) {
         throw applicationsError;
     }

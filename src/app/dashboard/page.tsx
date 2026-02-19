@@ -1,5 +1,5 @@
 'use client';
-import { useFirebase, useCollection, useDoc, useMemoFirebase } from '@/firebase';
+import { useUser, useCollection, useDoc } from '@/firebase';
 import { redirect } from 'next/navigation';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -11,33 +11,36 @@ import { StatCard } from '@/components/dashboard/stat-card';
 import { useMemo } from 'react';
 import { ApplicationStatusChart } from '@/components/dashboard/company/application-status-chart';
 import { ApplicationsOverTimeChart } from '@/components/dashboard/company/applications-over-time-chart';
+import { useFirestore } from '@/firebase';
 
 export default function DashboardPage() {
-  const { user, firestore, userProfile, isUserLoading, isProfileLoading } = useFirebase();
+  const { user, userProfile, isUserLoading, isProfileLoading } = useUser();
+  const firestore = useFirestore();
 
-  // Profile-specific data (still needs to be fetched based on role)
-  const studentProfileRef = useMemoFirebase(() => (user && userProfile?.role === 'student' ? doc(firestore, 'users', user.uid, 'studentProfile', user.uid) : null), [user, userProfile, firestore]);
+  // Memoize Firestore references
+  const studentProfileRef = useMemo(() => (user && userProfile?.role === 'student' ? doc(firestore, 'users', user.uid, 'studentProfile', user.uid) : null), [user, userProfile, firestore]);
+  const companyProfileRef = useMemo(() => (user && userProfile?.role === 'company' ? doc(firestore, 'users', user.uid, 'companyProfile', user.uid) : null), [user, userProfile, firestore]);
+  const applicationsCollectionRef = useMemo(() => collection(firestore, 'internship_applications'), [firestore]);
+  const postingsCollectionRef = useMemo(() => collection(firestore, 'internship_postings'), [firestore]);
+
+  // Profile-specific data
   const { data: studentProfile, isLoading: isStudentProfileLoading } = useDoc<StudentProfile>(studentProfileRef);
-  
-  const companyProfileRef = useMemoFirebase(() => (user && userProfile?.role === 'company' ? doc(firestore, 'users', user.uid, 'companyProfile', user.uid) : null), [user, userProfile, firestore]);
   const { data: companyProfile, isLoading: isCompanyProfileLoading } = useDoc<CompanyProfile>(companyProfileRef);
 
-  // New data queries for stats
-  const applicationsCollectionRef = useMemoFirebase(() => collection(firestore, 'internship_applications'), [firestore]);
-  const studentApplicationsQuery = useMemoFirebase(() => {
+  // Queries for stats
+  const studentApplicationsQuery = useMemo(() => {
       if (!user || userProfile?.role !== 'student') return null;
       return query(applicationsCollectionRef, where('_authorizedUsers', 'array-contains', user.uid));
   }, [applicationsCollectionRef, user, userProfile]);
   const { data: studentApplications, isLoading: isLoadingStudentApps } = useCollection<InternshipApplication>(studentApplicationsQuery);
 
-  const postingsCollectionRef = useMemoFirebase(() => collection(firestore, 'internship_postings'), [firestore]);
-  const companyPostingsQuery = useMemoFirebase(() => {
+  const companyPostingsQuery = useMemo(() => {
       if (!user || userProfile?.role !== 'company') return null;
       return query(postingsCollectionRef, where('companyProfileId', '==', user.uid));
   }, [postingsCollectionRef, user, userProfile]);
   const { data: companyPostings, isLoading: isLoadingCompanyPostings } = useCollection<InternshipPosting>(companyPostingsQuery);
 
-  const companyApplicationsQuery = useMemoFirebase(() => {
+  const companyApplicationsQuery = useMemo(() => {
       if (!user || userProfile?.role !== 'company') return null;
       return query(applicationsCollectionRef, where('_authorizedUsers', 'array-contains', user.uid));
   }, [applicationsCollectionRef, user, userProfile]);

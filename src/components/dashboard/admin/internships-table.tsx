@@ -17,13 +17,14 @@ import {
 import { Button } from "@/components/ui/button"
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card"
 import { MoreHorizontal, Loader2 } from "lucide-react"
-import { useCollection, useDoc, useFirebase, useMemoFirebase } from "@/firebase"
+import { useCollection, useDoc, useFirestore } from "@/firebase"
 import { collection, doc } from "firebase/firestore"
 import { InternshipPosting, CompanyProfile } from "@/lib/types"
+import { useMemo } from "react";
 
 function CompanyName({ companyId }: { companyId: string }) {
-    const { firestore } = useFirebase();
-    const companyProfileRef = useMemoFirebase(() => doc(firestore, 'users', companyId, 'companyProfile', companyId), [firestore, companyId]);
+    const firestore = useFirestore();
+    const companyProfileRef = useMemo(() => doc(firestore, 'users', companyId, 'companyProfile', companyId), [firestore, companyId]);
     const { data: company, isLoading } = useDoc<CompanyProfile>(companyProfileRef);
 
     if (isLoading) return <Loader2 className="animate-spin h-4 w-4" />;
@@ -31,8 +32,8 @@ function CompanyName({ companyId }: { companyId: string }) {
 }
 
 export function InternshipsTable() {
-  const { firestore } = useFirebase();
-  const internshipsCollectionRef = useMemoFirebase(() => collection(firestore, 'internship_postings'), [firestore]);
+  const firestore = useFirestore();
+  const internshipsCollectionRef = useMemo(() => collection(firestore, 'internship_postings'), [firestore]);
   const { data: internships, isLoading } = useCollection<InternshipPosting>(internshipsCollectionRef);
 
   if (isLoading) {

@@ -1,6 +1,6 @@
 'use client';
 
-import { useDoc, useFirebase, useMemoFirebase } from '@/firebase';
+import { useDoc, useUser, useFirestore } from '@/firebase';
 import { notFound, useParams } from 'next/navigation';
 import { doc } from 'firebase/firestore';
 import { StudentProfile, User as AppUser, Education, Experience } from '@/lib/types';
@@ -11,6 +11,7 @@ import { Briefcase, GraduationCap, Linkedin, Github, Globe, Mail, MapPin, Phone,
 import Link from 'next/link';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { useMemo } from 'react';
 
 function EducationCard({ education }: { education: Education }) {
     return (
@@ -51,12 +52,12 @@ function ExperienceCard({ experience }: { experience: Experience }) {
 export default function StudentProfileViewPage() {
     const params = useParams();
     const studentId = params.id as string;
-    const { firestore } = useFirebase();
+    const { firestore } = useFirestore();
 
-    const studentUserRef = useMemoFirebase(() => studentId ? doc(firestore, 'users', studentId) : null, [firestore, studentId]);
+    const studentUserRef = useMemo(() => studentId ? doc(firestore, 'users', studentId) : null, [firestore, studentId]);
     const { data: studentUser, isLoading: isUserLoading, error: userError } = useDoc<AppUser>(studentUserRef);
     
-    const studentProfileRef = useMemoFirebase(() => studentId ? doc(firestore, 'users', studentId, 'studentProfile', studentId) : null, [firestore, studentId]);
+    const studentProfileRef = useMemo(() => studentId ? doc(firestore, 'users', studentId, 'studentProfile', studentId) : null, [firestore, studentId]);
     const { data: studentProfile, isLoading: isProfileLoading, error: profileError } = useDoc<StudentProfile>(studentProfileRef);
     
     const isLoading = isUserLoading || isProfileLoading;

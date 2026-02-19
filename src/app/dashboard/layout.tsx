@@ -19,7 +19,7 @@ export default function DashboardLayout({
     }
   }, [isUserLoading, user]);
 
-  const isLoading = isUserLoading || isProfileLoading;
+  const isLoading = isUserLoading || (user && isProfileLoading);
 
   const combinedUser = useMemo(() => {
     if (user && userProfile) {
@@ -43,15 +43,21 @@ export default function DashboardLayout({
     );
   }
 
+  // This handles the case where the user is logged in, but we are still fetching their profile,
+  // or the profile failed to load.
   if (!combinedUser) {
     if (profileError) {
-      console.error(profileError);
+      console.error("Profile loading error:", profileError);
       return (
-        <div className="flex h-screen items-center justify-center">
-          <p>Error loading your profile. Please try again later.</p>
+        <div className="flex h-screen items-center justify-center p-4 text-center">
+          <div>
+            <p className="font-semibold text-destructive">Error loading your profile.</p>
+            <p className="text-sm text-muted-foreground">We couldn't fetch your user details. Please try refreshing the page.</p>
+          </div>
         </div>
       );
     }
+     // If user is authenticated but profile isn't loaded yet, show a loading state.
      return (
       <div className="flex h-screen items-center justify-center">
         <Logo imageClassName="h-16" />

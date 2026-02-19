@@ -18,13 +18,14 @@ import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { MoreHorizontal, Loader2 } from "lucide-react"
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card"
-import { useCollection, useFirebase, useMemoFirebase } from "@/firebase"
+import { useCollection, useFirestore } from "@/firebase"
 import { collection } from "firebase/firestore"
 import { User } from "@/lib/types"
+import { useMemo } from "react";
 
 export function UsersTable() {
-  const { firestore } = useFirebase();
-  const usersCollectionRef = useMemoFirebase(() => collection(firestore, 'users'), [firestore]);
+  const firestore = useFirestore();
+  const usersCollectionRef = useMemo(() => collection(firestore, 'users'), [firestore]);
   const { data: users, isLoading } = useCollection<User>(usersCollectionRef);
 
   if (isLoading) {

@@ -19,13 +19,14 @@ import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { MoreHorizontal, Loader2 } from "lucide-react"
 import { Card, CardContent } from "@/components/ui/card"
-import { useDoc, useFirebase, useMemoFirebase, updateDocumentNonBlocking } from "@/firebase"
+import { useDoc, useFirestore, updateDocumentNonBlocking } from "@/firebase"
 import { doc } from "firebase/firestore"
 import { User as AppUser, InternshipApplication, StudentProfile } from "@/lib/types"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { useToast } from "@/hooks/use-toast"
 import { cn } from "@/lib/utils"
 import { useRouter } from "next/navigation"
+import { useMemo } from "react";
 
 const statusConfig: Record<InternshipApplication['status'], { label: string; color: string; }> = {
     submitted: { label: 'Submitted', color: 'bg-blue-500' },
@@ -37,14 +38,14 @@ const statusConfig: Record<InternshipApplication['status'], { label: string; col
 
 
 function ApplicantRow({ application }: { application: InternshipApplication }) {
-    const { firestore } = useFirebase();
+    const firestore = useFirestore();
     const { toast } = useToast();
     const router = useRouter();
 
-    const studentUserRef = useMemoFirebase(() => doc(firestore, 'users', application.studentUserId), [firestore, application.studentUserId]);
+    const studentUserRef = useMemo(() => doc(firestore, 'users', application.studentUserId), [firestore, application.studentUserId]);
     const { data: studentUser, isLoading: isUserLoading } = useDoc<AppUser>(studentUserRef);
     
-    const studentProfileRef = useMemoFirebase(() => doc(firestore, 'users', application.studentUserId, 'studentProfile', application.studentUserId), [firestore, application.studentUserId]);
+    const studentProfileRef = useMemo(() => doc(firestore, 'users', application.studentUserId, 'studentProfile', application.studentUserId), [firestore, application.studentUserId]);
     const { data: studentProfile, isLoading: isProfileLoading } = useDoc<StudentProfile>(studentProfileRef);
     
     const handleStatusUpdate = (newStatus: InternshipApplication['status']) => {

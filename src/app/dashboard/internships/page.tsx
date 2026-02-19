@@ -1,7 +1,7 @@
 'use client';
 
 import { useSearchParams } from 'next/navigation';
-import { useFirebase, useCollection, useMemoFirebase } from '@/firebase';
+import { useUser, useCollection, useFirestore } from '@/firebase';
 import { InternshipCard } from '@/components/dashboard/internship-card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -16,24 +16,22 @@ import { Switch } from '@/components/ui/switch';
 
 export default function InternshipsPage() {
   const searchParams = useSearchParams();
-  const { user, firestore, userProfile, isUserLoading, isProfileLoading } = useFirebase();
+  const { user, userProfile, isUserLoading, isProfileLoading } = useUser();
+  const firestore = useFirestore();
   const [queryValue, setQueryValue] = useState(searchParams.get('query') || '');
   const [searchQuery, setSearchQuery] = useState(searchParams.get('query') || '');
 
-  // New states for filters
   const [locationFilter, setLocationFilter] = useState<string>('');
   const [isPaidFilter, setIsPaidFilter] = useState<boolean>(false);
 
-  const internshipsCollectionRef = useMemoFirebase(() => collection(firestore, 'internship_postings'), [firestore]);
+  const internshipsCollectionRef = useMemo(() => collection(firestore, 'internship_postings'), [firestore]);
   
-  const internshipsQuery = useMemoFirebase(() => {
+  const internshipsQuery = useMemo(() => {
     if (!userProfile || !user) return null;
 
     if (userProfile.role === 'company') {
       return query(internshipsCollectionRef, where('companyProfileId', '==', user.uid));
     }
-    // For student and admin, fetch all and filter client-side for now.
-    // A more advanced solution would use a dedicated search service like Algolia or backend filtering.
     return internshipsCollectionRef;
   }, [internshipsCollectionRef, userProfile, user]);
 
@@ -41,7 +39,6 @@ export default function InternshipsPage() {
 
   const [filteredInternships, setFilteredInternships] = useState<InternshipPosting[] | null>(null);
 
-  // Memoize unique locations from all internships
   const uniqueLocations = useMemo(() => {
     if (!internships) return [];
     const locations = internships.map(i => i.location).filter(Boolean);
@@ -53,7 +50,6 @@ export default function InternshipsPage() {
         let results = internships;
 
         if (userProfile?.role === 'student') {
-            // Filter by search query
             if (searchQuery) {
                 results = results.filter(
                     (internship) =>
@@ -61,11 +57,9 @@ export default function InternshipsPage() {
                     internship.description.toLowerCase().includes(searchQuery.toLowerCase())
                 );
             }
-            // Filter by location
             if (locationFilter && locationFilter !== '_all_') {
                 results = results.filter(internship => internship.location === locationFilter);
             }
-            // Filter by paid status
             if (isPaidFilter) {
                 results = results.filter(internship => internship.isPaid);
             }
@@ -164,7 +158,6 @@ export default function InternshipsPage() {
   }
 
   if (userProfile.role === 'company') {
-    // Company users see their own internships, without student filters.
     const companyInternships = internships;
 
     return (
@@ -198,7 +191,6 @@ export default function InternshipsPage() {
     );
   }
 
-  // Admin or other roles see all internships by default
   return (
     <div className="space-y-6">
       <h1 className="font-headline text-3xl font-bold tracking-tight">All Internships</h1>

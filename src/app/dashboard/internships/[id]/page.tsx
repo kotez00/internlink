@@ -1,7 +1,7 @@
 'use client';
 
-import { useFirebase, useDoc, useMemoFirebase } from '@/firebase';
-import { redirect, notFound, useParams } from 'next/navigation';
+import { useUser, useDoc, useFirestore } from '@/firebase';
+import { redirect, useParams } from 'next/navigation';
 import { InternshipPosting } from '@/lib/types';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { MapPin, Briefcase, Clock, Building, Globe, Loader2, Users, DollarSign, Calendar, AlertTriangle } from 'lucide-react';
@@ -13,14 +13,16 @@ import { doc } from 'firebase/firestore';
 import Link from 'next/link';
 import { format } from 'date-fns';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { useMemo } from 'react';
 
 export default function InternshipDetailPage() {
   const params = useParams();
-  const { user, firestore, userProfile, isUserLoading, isProfileLoading } = useFirebase();
+  const { user, userProfile, isUserLoading, isProfileLoading } = useUser();
+  const firestore = useFirestore();
 
   const id = params.id as string;
   
-  const internshipRef = useMemoFirebase(
+  const internshipRef = useMemo(
       () => (id ? doc(firestore, 'internship_postings', id) : null),
       [firestore, id]
   );
@@ -38,8 +40,6 @@ export default function InternshipDetailPage() {
     );
   }
   
-  // This is the new, more robust error handling.
-  // It handles both explicit errors from useDoc and the case where the doc is not found.
   if (!internship) {
     return (
         <div className="container mx-auto p-4">
@@ -62,7 +62,6 @@ export default function InternshipDetailPage() {
     );
   }
 
-  // User must be logged in to see details
   if (!user) {
     redirect('/login');
     return null;

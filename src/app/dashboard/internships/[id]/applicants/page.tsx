@@ -1,5 +1,5 @@
 'use client';
-import { useFirebase, useCollection, useMemoFirebase, useDoc } from "@/firebase";
+import { useUser, useCollection, useFirestore, useDoc } from "@/firebase";
 import { redirect, useParams } from "next/navigation";
 import { collection, query, where, doc } from 'firebase/firestore';
 import { InternshipPosting, InternshipApplication } from '@/lib/types';
@@ -8,19 +8,20 @@ import { ApplicantsTable } from "@/components/dashboard/company/applicants-table
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import Link from 'next/link';
+import { useMemo } from "react";
 
 export default function ApplicantsPage() {
-    const { user, firestore, isUserLoading } = useFirebase();
+    const { user, isUserLoading } = useUser();
+    const firestore = useFirestore();
     const params = useParams();
     const internshipId = params.id as string;
     
-    const internshipRef = useMemoFirebase(() => (internshipId ? doc(firestore, 'internship_postings', internshipId) : null), [firestore, internshipId]);
+    const internshipRef = useMemo(() => (internshipId ? doc(firestore, 'internship_postings', internshipId) : null), [firestore, internshipId]);
     const { data: internship, isLoading: isInternshipLoading, error: internshipError } = useDoc<InternshipPosting>(internshipRef);
 
-    const applicationsCollectionRef = useMemoFirebase(() => collection(firestore, 'internship_applications'), [firestore]);
-    const applicationsQuery = useMemoFirebase(() => {
+    const applicationsCollectionRef = useMemo(() => collection(firestore, 'internship_applications'), [firestore]);
+    const applicationsQuery = useMemo(() => {
         if (!internshipId || !user) return null;
-        // This query is now secure and verifiable by Firestore rules
         return query(
             applicationsCollectionRef, 
             where('_authorizedUsers', 'array-contains', user.uid),
@@ -63,7 +64,6 @@ export default function ApplicantsPage() {
         );
     }
     
-    // Security check: only the company that posted the internship can view applicants
     if (internship.companyProfileId !== user.uid) {
         redirect("/dashboard/internships");
         return null;

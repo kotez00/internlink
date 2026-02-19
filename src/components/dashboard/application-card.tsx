@@ -4,13 +4,14 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Badge } from '@/components/ui/badge';
 import { InternshipApplication, InternshipPosting } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
-import { useDoc, useFirestore, useMemoFirebase } from '@/firebase';
+import { useDoc, useFirestore } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import { Skeleton } from '../ui/skeleton';
 import { Building, Calendar, CheckCircle, Clock, MoreHorizontal, XCircle } from 'lucide-react';
 import Link from 'next/link';
 import { Button } from '../ui/button';
 import { cn } from '@/lib/utils';
+import { useMemo } from 'react';
 
 interface ApplicationCardProps {
   application: InternshipApplication;
@@ -28,7 +29,7 @@ const statusConfig = {
 export function ApplicationCard({ application }: ApplicationCardProps) {
   const firestore = useFirestore();
 
-  const internshipRef = useMemoFirebase(() => 
+  const internshipRef = useMemo(() => 
     doc(firestore, 'internship_postings', application.internshipPostingId),
     [firestore, application.internshipPostingId]
   );

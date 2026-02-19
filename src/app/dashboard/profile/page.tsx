@@ -1,22 +1,24 @@
 'use client';
-import { useFirebase, useDoc, useMemoFirebase } from "@/firebase";
+import { useUser, useDoc, useFirestore } from "@/firebase";
 import { redirect } from "next/navigation";
 import { StudentProfileForm } from "@/components/dashboard/student-profile-form";
 import { CompanyProfileForm } from "@/components/dashboard/company-profile-form";
 import { doc } from "firebase/firestore";
 import { StudentProfile, CompanyProfile } from "@/lib/types";
 import { Loader2 } from "lucide-react";
+import { useMemo } from "react";
 
 export default function ProfilePage() {
-  const { user, firestore, userProfile, isUserLoading, isProfileLoading } = useFirebase();
+  const { user, userProfile, isUserLoading, isProfileLoading } = useUser();
+  const firestore = useFirestore();
 
-  const studentProfileRef = useMemoFirebase(() => (user && userProfile?.role === 'student' ? doc(firestore, 'users', user.uid, 'studentProfile', user.uid) : null), [user, userProfile, firestore]);
-  const { data: studentProfile, isLoading: isStudentProfileLoading } = useDoc<StudentProfile>(studentProfileRef);
+  const studentProfileRef = useMemo(() => (user && userProfile?.role === 'student' ? doc(firestore, 'users', user.uid, 'studentProfile', user.uid) : null), [user, userProfile, firestore]);
+  const { data: studentProfileData, isLoading: isStudentProfileLoading } = useDoc<StudentProfile>(studentProfileRef);
   
-  const companyProfileRef = useMemoFirebase(() => (user && userProfile?.role === 'company' ? doc(firestore, 'users', user.uid, 'companyProfile', user.uid) : null), [user, userProfile, firestore]);
-  const { data: companyProfile, isLoading: isCompanyProfileLoading } = useDoc<CompanyProfile>(companyProfileRef);
+  const companyProfileRef = useMemo(() => (user && userProfile?.role === 'company' ? doc(firestore, 'users', user.uid, 'companyProfile', user.uid) : null), [user, userProfile, firestore]);
+  const { data: companyProfileData, isLoading: isCompanyProfileLoading } = useDoc<CompanyProfile>(companyProfileRef);
 
-  const isLoading = isUserLoading || isProfileLoading || isStudentProfileLoading || isCompanyProfileLoading;
+  const isLoading = isUserLoading || isProfileLoading || (userProfile?.role === 'student' && isStudentProfileLoading) || (userProfile?.role === 'company' && isCompanyProfileLoading);
 
   if (isLoading) {
     return <div className="flex h-full items-center justify-center"><Loader2 className="animate-spin" /></div>;
@@ -42,15 +44,15 @@ export default function ProfilePage() {
     <div className="space-y-6">
       <h1 className="font-headline text-3xl font-bold tracking-tight">Manage Your Profile</h1>
       
-      {userProfile.role === 'student' && studentProfile && (
+      {userProfile.role === 'student' && studentProfileData && (
         <StudentProfileForm
-          profile={studentProfile}
+          profile={studentProfileData}
         />
       )}
 
-      {userProfile.role === 'company' && companyProfile && (
+      {userProfile.role === 'company' && companyProfileData && (
         <CompanyProfileForm
-          profile={companyProfile}
+          profile={companyProfileData}
         />
       )}
 

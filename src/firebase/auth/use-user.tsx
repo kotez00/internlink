@@ -1,0 +1,49 @@
+
+'use client';
+
+import { useState, useEffect, useMemo } from 'react';
+import { onAuthStateChanged, type User as AuthUser } from 'firebase/auth';
+import { doc } from 'firebase/firestore';
+import { useAuth, useFirestore, useDoc } from '@/firebase';
+import { User as AppUser } from '@/lib/types';
+
+export interface UseUserResult {
+  user: AuthUser | null;
+  userProfile: AppUser | null;
+  isUserLoading: boolean;
+  isProfileLoading: boolean;
+  profileError: Error | null;
+}
+
+export function useUser(): UseUserResult {
+  const auth = useAuth();
+  const firestore = useFirestore();
+  const [authState, setAuthState] = useState<{
+    user: AuthUser | null;
+    isLoading: boolean;
+  }>({ user: null, isLoading: true });
+
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
+      setAuthState({ user, isLoading: false });
+    });
+    return () => unsubscribe();
+  }, [auth]);
+
+  const userProfileRef = useMemo(() => {
+    if (authState.user) {
+      return doc(firestore, 'users', authState.user.uid);
+    }
+    return null;
+  }, [authState.user, firestore]);
+
+  const { data: userProfile, isLoading: isProfileLoading, error: profileError } = useDoc<AppUser>(userProfileRef);
+
+  return {
+    user: authState.user,
+    isUserLoading: authState.isLoading,
+    userProfile: userProfile ?? null,
+    isProfileLoading: isProfileLoading,
+    profileError: profileError,
+  };
+}

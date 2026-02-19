@@ -1,6 +1,6 @@
 'use client';
 
-import { useFirebase } from '@/firebase';
+import { useUser } from '@/firebase';
 import { redirect } from "next/navigation";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { UsersTable } from "@/components/dashboard/admin/users-table";
@@ -8,9 +8,9 @@ import { InternshipsTable } from "@/components/dashboard/admin/internships-table
 import { Loader2 } from 'lucide-react';
 
 export default function AdminPage() {
-    const { user, userProfile, isUserLoading, isProfileLoading } = useFirebase();
+    const { user, userProfile, isUserLoading, isProfileLoading } = useUser();
 
-    if (isUserLoading || isProfileLoading) {
+    if (isUserLoading || (user && isProfileLoading)) {
         return (
             <div className="flex h-full items-center justify-center">
                 <Loader2 className="h-8 w-8 animate-spin" />

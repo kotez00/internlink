@@ -1,20 +1,21 @@
 'use client';
 
-import { useFirebase, useCollection, useMemoFirebase } from '@/firebase';
+import { useUser, useCollection, useFirestore } from '@/firebase';
 import { collection, query, where } from 'firebase/firestore';
 import { InternshipApplication } from '@/lib/types';
 import { Loader2 } from 'lucide-react';
 import { ApplicantsTable } from '@/components/dashboard/company/applicants-table';
 import { redirect } from 'next/navigation';
+import { useMemo } from 'react';
 
 export default function AllApplicantsPage() {
-  const { user, firestore, userProfile, isUserLoading, isProfileLoading } = useFirebase();
+  const { user, userProfile, isUserLoading, isProfileLoading } = useUser();
+  const firestore = useFirestore();
 
-  const applicationsCollectionRef = useMemoFirebase(() => collection(firestore, 'internship_applications'), [firestore]);
+  const applicationsCollectionRef = useMemo(() => collection(firestore, 'internship_applications'), [firestore]);
 
-  const allCompanyApplicationsQuery = useMemoFirebase(() => {
+  const allCompanyApplicationsQuery = useMemo(() => {
     if (!user || !userProfile || userProfile.role !== 'company') return null;
-    // This query is provably secure because the rules check if the user's UID is in this array.
     return query(
         applicationsCollectionRef, 
         where('_authorizedUsers', 'array-contains', user.uid)

@@ -1,5 +1,5 @@
 'use client';
-import { useFirebase, useDoc, useMemoFirebase } from "@/firebase";
+import { useUser, useDoc, useFirestore } from "@/firebase";
 import { redirect, useParams } from "next/navigation";
 import { InternshipForm } from "@/components/dashboard/internship-form";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -9,13 +9,15 @@ import { Loader2, AlertTriangle } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import Link from 'next/link';
+import { useMemo } from "react";
 
 export default function EditInternshipPage() {
-    const { user, firestore, isUserLoading } = useFirebase();
+    const { user, isUserLoading } = useUser();
+    const firestore = useFirestore();
     const params = useParams();
     const id = params.id as string;
     
-    const internshipRef = useMemoFirebase(() => (id ? doc(firestore, 'internship_postings', id) : null), [firestore, id]);
+    const internshipRef = useMemo(() => (id ? doc(firestore, 'internship_postings', id) : null), [firestore, id]);
     const { data: internship, isLoading: isInternshipLoading, error: internshipError } = useDoc<InternshipPosting>(internshipRef);
 
     const isLoading = isUserLoading || isInternshipLoading;
@@ -51,7 +53,6 @@ export default function EditInternshipPage() {
         );
     }
 
-    // Security check: only the company that posted the internship can edit it
     if (internship.companyProfileId !== user.uid) {
         redirect("/dashboard/internships");
         return null;

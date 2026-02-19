@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { useFirebase, useCollection, useMemoFirebase } from '@/firebase';
+import { useUser, useCollection, useFirestore } from '@/firebase';
 import { collection, query, where } from 'firebase/firestore';
 import { InternshipApplication } from '@/lib/types';
 import { Loader2 } from 'lucide-react';
@@ -18,21 +18,17 @@ const TABS: { value: string; label: string; statuses: ApplicationStatus[] }[] = 
 ];
 
 export default function ApplicationsPage() {
-  const { user, firestore, userProfile, isUserLoading, isProfileLoading } = useFirebase();
+  const { user, userProfile, isUserLoading, isProfileLoading } = useUser();
+  const firestore = useFirestore();
   const [activeTab, setActiveTab] = useState(TABS[0].value);
 
-  const applicationsCollectionRef = useMemoFirebase(() => collection(firestore, 'internship_applications'), [firestore]);
+  const applicationsCollectionRef = useMemo(() => collection(firestore, 'internship_applications'), [firestore]);
 
-  // Query for applications where the user is the student.
-  const applicationsQuery = useMemoFirebase(() => {
+  const applicationsQuery = useMemo(() => {
     if (!user || !userProfile || userProfile.role !== 'student') return null;
     return query(
         applicationsCollectionRef, 
         where('_authorizedUsers', 'array-contains', user.uid)
-        // NOTE: orderBy('applicationDate', 'desc') was removed.
-        // This query requires a composite index in Firestore to work.
-        // To avoid errors for users, we are removing sorting for now.
-        // The applications will be displayed, but not in chronological order.
     );
   }, [applicationsCollectionRef, user, userProfile]);
 
@@ -40,7 +36,6 @@ export default function ApplicationsPage() {
 
   const filteredApplications = useMemo(() => {
     if (!applications) return [];
-    // Manually sort by date client-side since we removed it from the query
     const sortedApplications = [...applications].sort((a, b) => new Date(b.applicationDate).getTime() - new Date(a.applicationDate).getTime());
     
     const activeTabInfo = TABS.find(tab => tab.value === activeTab);
