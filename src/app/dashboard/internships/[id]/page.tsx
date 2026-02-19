@@ -4,7 +4,7 @@ import { useFirebase, useDoc, useMemoFirebase } from '@/firebase';
 import { redirect, notFound, useParams } from 'next/navigation';
 import { InternshipPosting } from '@/lib/types';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { MapPin, Briefcase, Clock, Building, Globe, Loader2, Users, DollarSign, Calendar } from 'lucide-react';
+import { MapPin, Briefcase, Clock, Building, Globe, Loader2, Users, DollarSign, Calendar, AlertTriangle } from 'lucide-react';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { SmartMatchCard } from '@/components/dashboard/smart-match-card';
@@ -12,6 +12,7 @@ import { ApplyButton } from '@/components/dashboard/apply-button';
 import { doc } from 'firebase/firestore';
 import Link from 'next/link';
 import { format } from 'date-fns';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 export default function InternshipDetailPage() {
   const params = useParams();
@@ -37,29 +38,35 @@ export default function InternshipDetailPage() {
     );
   }
   
-  if (internshipError) {
-      throw internshipError;
+  // This is the new, more robust error handling.
+  // It handles both explicit errors from useDoc and the case where the doc is not found.
+  if (!internship) {
+    return (
+        <div className="container mx-auto p-4">
+             <Alert variant="destructive">
+                <AlertTriangle className="h-4 w-4" />
+                <AlertTitle>Error Loading Internship</AlertTitle>
+                <AlertDescription>
+                    We couldn't load the details for this internship. It might have been deleted, or there could be a permission issue.
+                    {internshipError && (
+                        <pre className="mt-4 whitespace-pre-wrap rounded-md bg-muted p-4 font-mono text-xs">
+                            {internshipError.message}
+                        </pre>
+                    )}
+                     <Button asChild variant="outline" className="mt-4">
+                        <Link href="/dashboard/internships">Back to Internships</Link>
+                    </Button>
+                </AlertDescription>
+            </Alert>
+        </div>
+    );
   }
 
-  if (!isLoading && !internship) {
-    notFound();
-    return null;
-  }
-  
+  // User must be logged in to see details
   if (!user) {
     redirect('/login');
     return null;
   }
-
-  if (!internship) {
-      return (
-        <div className="flex h-full items-center justify-center">
-            <Loader2 className="h-8 w-8 animate-spin" />
-            <p className="ml-4">Loading internship details...</p>
-        </div>
-      );
-  }
-
 
   const isCompanyOwner = userProfile?.role === 'company' && user.uid === internship.companyProfileId;
   
