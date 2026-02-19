@@ -5,7 +5,7 @@ import { redirect, notFound, useParams } from 'next/navigation';
 import { InternshipPosting, CompanyProfile, User as AppUser, InternshipApplication } from '@/lib/types';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { MapPin, Briefcase, Clock, Building, Globe, Loader2, Users } from 'lucide-react';
+import { MapPin, Briefcase, Clock, Building, Globe, Loader2, Users, DollarSign, Calendar } from 'lucide-react';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { SmartMatchCard } from '@/components/dashboard/smart-match-card';
@@ -14,6 +14,7 @@ import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { useToast } from '@/hooks/use-toast';
 import React, { useState } from 'react';
 import Link from 'next/link';
+import { format } from 'date-fns';
 
 export default function InternshipDetailPage() {
   const params = useParams();
@@ -118,7 +119,12 @@ export default function InternshipDetailPage() {
         <div className="flex flex-wrap gap-4 text-sm text-muted-foreground">
             <span className="flex items-center gap-2"><MapPin className="h-4 w-4 text-primary" /> {internship.location}</span>
             <span className="flex items-center gap-2"><Clock className="h-4 w-4 text-primary" /> {internship.duration}</span>
-            <span className="flex items-center gap-2"><Briefcase className="h-4 w-4 text-primary" /> {internship.isPaid ? 'Paid Internship' : 'Unpaid Internship'}</span>
+            {internship.isPaid ? (
+                <span className="flex items-center gap-2"><DollarSign className="h-4 w-4 text-primary" /> {internship.compensation || 'Paid'}</span>
+            ) : (
+                <span className="flex items-center gap-2"><Briefcase className="h-4 w-4 text-primary" /> Unpaid</span>
+            )}
+             <span className="flex items-center gap-2"><Calendar className="h-4 w-4 text-primary" /> Apply by {format(new Date(internship.applicationDeadline), 'PPP')}</span>
         </div>
 
         <Card>
@@ -129,6 +135,17 @@ export default function InternshipDetailPage() {
             <p className="whitespace-pre-wrap">{internship.description}</p>
           </CardContent>
         </Card>
+
+        {internship.responsibilities && (
+            <Card>
+                <CardHeader>
+                <CardTitle className="font-headline">Responsibilities</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p className="whitespace-pre-wrap">{internship.responsibilities}</p>
+                </CardContent>
+            </Card>
+        )}
 
         <Card>
           <CardHeader>

@@ -19,19 +19,35 @@ import { Switch } from '@/components/ui/switch';
 import { InternshipPosting } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { useState } from 'react';
-import { X } from 'lucide-react';
+import { CalendarIcon, X } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useFirebase, addDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase';
 import { collection, doc } from 'firebase/firestore';
+import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
+import { cn } from '@/lib/utils';
+import { format } from 'date-fns';
+import { Calendar } from '../ui/calendar';
 
 const formSchema = z.object({
   title: z.string().min(1, "Title is required"),
   description: z.string().min(1, "Description is required"),
+  responsibilities: z.string().optional(),
   requirements: z.array(z.string()).min(1, "At least one requirement is needed"),
   location: z.string().min(1, "Location is required"),
   duration: z.string().min(1, "Duration is required"),
   isPaid: z.boolean().default(false),
+  compensation: z.string().optional(),
+  applicationDeadline: z.string().min(1, "Application deadline is required"),
+}).superRefine((data, ctx) => {
+  if (data.isPaid && (!data.compensation || data.compensation.trim() === '')) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['compensation'],
+      message: 'Compensation details are required for paid internships (e.g., $20/hr).',
+    });
+  }
 });
+
 
 interface InternshipFormProps {
   internship?: InternshipPosting;
@@ -46,23 +62,22 @@ export function InternshipForm({ internship }: InternshipFormProps) {
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: internship ? {
-        title: internship.title,
-        description: internship.description,
-        requirements: internship.requirements,
-        location: internship.location,
-        duration: internship.duration,
-        isPaid: internship.isPaid,
+        ...internship,
     } : {
       title: '',
       description: '',
+      responsibilities: '',
       requirements: [],
       location: '',
       duration: '',
       isPaid: true,
+      compensation: '',
+      applicationDeadline: new Date(new Date().setDate(new Date().getDate() + 30)).toISOString(),
     },
   });
 
   const requirements = form.watch('requirements');
+  const isPaid = form.watch('isPaid');
 
   const handleAddRequirement = () => {
     if (requirementInput && !requirements.includes(requirementInput)) {
@@ -78,21 +93,24 @@ export function InternshipForm({ internship }: InternshipFormProps) {
   function onSubmit(values: z.infer<typeof formSchema>) {
     if (!user || !firestore) return;
 
-    const payload = {
-        ...values,
-        companyProfileId: user.uid,
-        postedDate: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-        status: 'open' as const,
-        applicationDeadline: new Date(new Date().setDate(new Date().getDate() + 30)).toISOString(), // 30 days from now
-    };
-
     if (internship) {
         const internshipRef = doc(firestore, 'internship_postings', internship.id);
-        updateDocumentNonBlocking(internshipRef, { ...payload, postedDate: internship.postedDate });
+        const updatePayload = {
+            ...values,
+            updatedAt: new Date().toISOString(),
+        };
+        updateDocumentNonBlocking(internshipRef, updatePayload);
     } else {
         const internshipsCollection = collection(firestore, 'internship_postings');
-        addDocumentNonBlocking(internshipsCollection, { ...payload, createdAt: new Date().toISOString() });
+        const createPayload = {
+            ...values,
+            companyProfileId: user.uid,
+            status: 'open' as const,
+            postedDate: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+            createdAt: new Date().toISOString(),
+        };
+        addDocumentNonBlocking(internshipsCollection, createPayload);
     }
 
     toast({
@@ -125,7 +143,20 @@ export function InternshipForm({ internship }: InternshipFormProps) {
             <FormItem>
               <FormLabel>Description</FormLabel>
               <FormControl>
-                <Textarea placeholder="Describe the role and responsibilities" className="min-h-[150px]" {...field} />
+                <Textarea placeholder="Describe the role and the ideal candidate." className="min-h-[150px]" {...field} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="responsibilities"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Responsibilities (Optional)</FormLabel>
+              <FormControl>
+                <Textarea placeholder="List the key duties and tasks for this role. One per line." className="min-h-[150px]" {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -155,7 +186,7 @@ export function InternshipForm({ internship }: InternshipFormProps) {
           <FormMessage>{form.formState.errors.requirements?.message}</FormMessage>
         </FormItem>
 
-        <div className="grid md:grid-cols-2 gap-8">
+        <div className="grid md:grid-cols-3 gap-8">
             <FormField
               control={form.control}
               name="location"
@@ -182,6 +213,47 @@ export function InternshipForm({ internship }: InternshipFormProps) {
                 </FormItem>
               )}
             />
+            <FormField
+              control={form.control}
+              name="applicationDeadline"
+              render={({ field }) => (
+                <FormItem className="flex flex-col pt-2">
+                  <FormLabel>Application Deadline</FormLabel>
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <FormControl>
+                        <Button
+                          variant={"outline"}
+                          className={cn(
+                            "pl-3 text-left font-normal",
+                            !field.value && "text-muted-foreground"
+                          )}
+                        >
+                          {field.value ? (
+                            format(new Date(field.value), "PPP")
+                          ) : (
+                            <span>Pick a date</span>
+                          )}
+                          <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                        </Button>
+                      </FormControl>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0" align="start">
+                      <Calendar
+                        mode="single"
+                        selected={field.value ? new Date(field.value) : undefined}
+                        onSelect={(date) => field.onChange(date?.toISOString())}
+                        disabled={(date) =>
+                          date < new Date(new Date().setHours(0,0,0,0))
+                        }
+                        initialFocus
+                      />
+                    </PopoverContent>
+                  </Popover>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
         </div>
 
         <FormField
@@ -204,6 +276,26 @@ export function InternshipForm({ internship }: InternshipFormProps) {
             </FormItem>
           )}
         />
+        
+        {isPaid && (
+            <FormField
+                control={form.control}
+                name="compensation"
+                render={({ field }) => (
+                <FormItem>
+                    <FormLabel>Compensation Details</FormLabel>
+                    <FormControl>
+                    <Input placeholder="e.g. $20/hour, $3000/month stipend" {...field} />
+                    </FormControl>
+                    <FormDescription>
+                    Provide details about the payment for this internship.
+                    </FormDescription>
+                    <FormMessage />
+                </FormItem>
+                )}
+            />
+        )}
+
 
         <Button type="submit" size="lg" disabled={form.formState.isSubmitting}>
             {form.formState.isSubmitting ? 'Saving...' : (internship ? 'Save Changes' : 'Post Internship')}
