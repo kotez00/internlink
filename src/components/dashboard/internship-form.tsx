@@ -90,34 +90,42 @@ export function InternshipForm({ internship }: InternshipFormProps) {
     form.setValue('requirements', requirements.filter(req => req !== reqToRemove));
   };
 
-  function onSubmit(values: z.infer<typeof formSchema>) {
+  async function onSubmit(values: z.infer<typeof formSchema>) {
     if (!user || !firestore) return;
 
-    if (internship) {
-        const internshipRef = doc(firestore, 'internship_postings', internship.id);
-        const updatePayload = {
-            ...values,
-            updatedAt: new Date().toISOString(),
-        };
-        updateDocumentNonBlocking(internshipRef, updatePayload);
-    } else {
-        const internshipsCollection = collection(firestore, 'internship_postings');
-        const createPayload = {
-            ...values,
-            companyProfileId: user.uid,
-            status: 'open' as const,
-            postedDate: new Date().toISOString(),
-            updatedAt: new Date().toISOString(),
-            createdAt: new Date().toISOString(),
-        };
-        addDocumentNonBlocking(internshipsCollection, createPayload);
-    }
+    try {
+      if (internship) {
+          const internshipRef = doc(firestore, 'internship_postings', internship.id);
+          const updatePayload = {
+              ...values,
+              updatedAt: new Date().toISOString(),
+          };
+          await updateDocumentNonBlocking(internshipRef, updatePayload);
+      } else {
+          const internshipsCollection = collection(firestore, 'internship_postings');
+          const createPayload = {
+              ...values,
+              companyProfileId: user.uid,
+              status: 'open' as const,
+              postedDate: new Date().toISOString(),
+              updatedAt: new Date().toISOString(),
+              createdAt: new Date().toISOString(),
+          };
+          await addDocumentNonBlocking(internshipsCollection, createPayload);
+      }
 
-    toast({
-      title: internship ? 'Internship Updated' : 'Internship Posted',
-      description: 'Your internship listing is now live.',
-    });
-    router.push('/dashboard/internships');
+      toast({
+        title: internship ? 'Internship Updated' : 'Internship Posted',
+        description: 'Your internship listing is now live.',
+      });
+      router.push('/dashboard/internships');
+    } catch (error) {
+        toast({
+            variant: 'destructive',
+            title: 'Submission Failed',
+            description: 'Could not save the internship. Please check the form for errors and try again.',
+        });
+    }
   }
 
   return (
