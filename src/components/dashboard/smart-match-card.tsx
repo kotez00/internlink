@@ -6,9 +6,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { BrainCircuit, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { useCollection, useDoc, useFirebase, useMemoFirebase } from '@/firebase';
-import { doc, collection, query, where } from 'firebase/firestore';
-import { InternshipPosting, StudentProfile, CompanyProfile } from '@/lib/types';
+import { useDoc, useFirebase, useMemoFirebase } from '@/firebase';
+import { doc } from 'firebase/firestore';
+import { InternshipPosting, StudentProfile } from '@/lib/types';
 
 
 function SubmitButton({ pending }: { pending: boolean }) {
@@ -106,12 +106,6 @@ export function SmartMatchCard({ internshipId }: { internshipId: string }) {
   );
   const { data: internship } = useDoc<InternshipPosting>(internshipRef);
 
-  const companyProfileRef = useMemoFirebase(() => 
-    internship ? doc(firestore, 'users', internship.companyProfileId, 'companyProfile', internship.companyProfileId) : null, 
-    [firestore, internship]
-  );
-  const { data: companyProfile } = useDoc<CompanyProfile>(companyProfileRef);
-
   useEffect(() => {
     if (error) {
       toast({
@@ -127,7 +121,7 @@ export function SmartMatchCard({ internshipId }: { internshipId: string }) {
     setIsAnalyzing(true);
     setError(null);
 
-    if (!studentProfile || !internship || !companyProfile) {
+    if (!studentProfile || !internship) {
         setError("Could not retrieve all necessary data for analysis.");
         setIsAnalyzing(false);
         return;
@@ -140,7 +134,7 @@ export function SmartMatchCard({ internshipId }: { internshipId: string }) {
             studentExperience: studentProfile.experience?.map(e => `${e.title} at ${e.companyName}: ${e.description}`) || [],
             internshipRequirements: internship.requirements,
             internshipDescription: internship.description,
-            companyDescription: companyProfile.description,
+            companyDescription: internship.companyDescription || '',
         });
 
         setScore(result.matchScore);
