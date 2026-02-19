@@ -26,7 +26,7 @@ export default function NewInternshipPage() {
             <Card>
                 <CardHeader>
                     <CardTitle className="font-headline text-3xl">Post a New Internship</CardTitle>
-                    <CardDescription>Fill out the details below to find your next great hire.</CardDescription>
+                    <CardDescription>Fill out the details below, or upload a PDF to have AI do it for you.</CardDescription>
                 </CardHeader>
                 <CardContent>
                     <InternshipForm />
