@@ -78,7 +78,8 @@ service cloud.firestore {
      * This involves one 'get' call in the rule evaluation.
      */
     function isCompany() {
-        return isSignedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'company';
+        let userDocData = get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+        return isSignedIn() && 'role' in userDocData && userDocData.role == 'company';
     }
 
     /**
