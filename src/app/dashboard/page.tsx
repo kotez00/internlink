@@ -1,28 +1,25 @@
 'use client';
-import { useFirebase, useDoc, useMemoFirebase, useCollection } from '@/firebase';
+import { useFirebase, useCollection, useDoc, useMemoFirebase } from '@/firebase';
 import { redirect } from 'next/navigation';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { ArrowRight, Briefcase, Building, FileText, Users, Loader2 } from 'lucide-react';
 import { doc, collection, query, where } from 'firebase/firestore';
-import { User as AppUser, StudentProfile, CompanyProfile, InternshipApplication, InternshipPosting } from '@/lib/types';
+import { StudentProfile, CompanyProfile, InternshipApplication, InternshipPosting } from '@/lib/types';
 import { StatCard } from '@/components/dashboard/stat-card';
 import { useMemo } from 'react';
 import { ApplicationStatusChart } from '@/components/dashboard/company/application-status-chart';
 import { ApplicationsOverTimeChart } from '@/components/dashboard/company/applications-over-time-chart';
 
 export default function DashboardPage() {
-  const { user, firestore, isUserLoading } = useFirebase();
+  const { user, firestore, userProfile, isUserLoading, isProfileLoading } = useFirebase();
 
-  // Existing profile queries
-  const userProfileRef = useMemoFirebase(() => (user ? doc(firestore, 'users', user.uid) : null), [user, firestore]);
-  const { data: userProfile, isLoading: isProfileLoading } = useDoc<AppUser>(userProfileRef);
-
-  const studentProfileRef = useMemoFirebase(() => (user && userProfile?.role === 'student' ? doc(firestore, 'users', user.uid, 'studentProfile', user.uid) : null), [user, userProfile]);
+  // Profile-specific data (still needs to be fetched based on role)
+  const studentProfileRef = useMemoFirebase(() => (user && userProfile?.role === 'student' ? doc(firestore, 'users', user.uid, 'studentProfile', user.uid) : null), [user, userProfile, firestore]);
   const { data: studentProfile, isLoading: isStudentProfileLoading } = useDoc<StudentProfile>(studentProfileRef);
   
-  const companyProfileRef = useMemoFirebase(() => (user && userProfile?.role === 'company' ? doc(firestore, 'users', user.uid, 'companyProfile', user.uid) : null), [user, userProfile]);
+  const companyProfileRef = useMemoFirebase(() => (user && userProfile?.role === 'company' ? doc(firestore, 'users', user.uid, 'companyProfile', user.uid) : null), [user, userProfile, firestore]);
   const { data: companyProfile, isLoading: isCompanyProfileLoading } = useDoc<CompanyProfile>(companyProfileRef);
 
   // New data queries for stats

@@ -1,17 +1,14 @@
 'use client';
 
-import { useFirebase, useCollection, useDoc, useMemoFirebase } from '@/firebase';
-import { collection, query, where, doc } from 'firebase/firestore';
-import { InternshipApplication, User as AppUser } from '@/lib/types';
+import { useFirebase, useCollection, useMemoFirebase } from '@/firebase';
+import { collection, query, where } from 'firebase/firestore';
+import { InternshipApplication } from '@/lib/types';
 import { Loader2 } from 'lucide-react';
 import { ApplicantsTable } from '@/components/dashboard/company/applicants-table';
 import { redirect } from 'next/navigation';
 
 export default function AllApplicantsPage() {
-  const { user, firestore, isUserLoading } = useFirebase();
-
-  const userProfileRef = useMemoFirebase(() => (user ? doc(firestore, 'users', user.uid) : null), [user, firestore]);
-  const { data: userProfile, isLoading: isProfileLoading } = useDoc<AppUser>(userProfileRef);
+  const { user, firestore, userProfile, isUserLoading, isProfileLoading } = useFirebase();
 
   const applicationsCollectionRef = useMemoFirebase(() => collection(firestore, 'internship_applications'), [firestore]);
 
@@ -52,5 +49,3 @@ export default function AllApplicantsPage() {
     </div>
   );
 }
-
-    

@@ -3,9 +3,7 @@
 import { useMemo, useEffect } from 'react';
 import { redirect } from 'next/navigation';
 import { SidebarNav } from '@/components/dashboard/sidebar-nav';
-import { useUser, useDoc, useMemoFirebase, useFirestore } from '@/firebase';
-import { doc } from 'firebase/firestore';
-import { User } from '@/lib/types';
+import { useUser } from '@/firebase';
 import { Logo } from '@/components/logo';
 
 export default function DashboardLayout({
@@ -13,18 +11,7 @@ export default function DashboardLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const { user, isUserLoading } = useUser();
-  const firestore = useFirestore();
-
-  const userDocRef = useMemoFirebase(
-    () => (user ? doc(firestore, 'users', user.uid) : null),
-    [user, firestore]
-  );
-  const {
-    data: userProfile,
-    isLoading: isProfileLoading,
-    error,
-  } = useDoc<User>(userDocRef);
+  const { user, userProfile, isUserLoading, isProfileLoading, profileError } = useUser();
 
   useEffect(() => {
     if (!isUserLoading && !user) {
@@ -57,10 +44,8 @@ export default function DashboardLayout({
   }
 
   if (!combinedUser) {
-    // This can happen if the user doc hasn't been created yet after signup
-    // or if there is an error fetching it.
-    if (error) {
-      console.error(error);
+    if (profileError) {
+      console.error(profileError);
       return (
         <div className="flex h-screen items-center justify-center">
           <p>Error loading your profile. Please try again later.</p>

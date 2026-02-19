@@ -1,9 +1,9 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { useFirebase, useCollection, useDoc, useMemoFirebase } from '@/firebase';
-import { collection, query, where, orderBy, doc } from 'firebase/firestore';
-import { InternshipApplication, User as AppUser } from '@/lib/types';
+import { useFirebase, useCollection, useMemoFirebase } from '@/firebase';
+import { collection, query, where, orderBy } from 'firebase/firestore';
+import { InternshipApplication } from '@/lib/types';
 import { Loader2 } from 'lucide-react';
 import { ApplicationCard } from '@/components/dashboard/application-card';
 import { redirect } from 'next/navigation';
@@ -18,11 +18,8 @@ const TABS: { value: string; label: string; statuses: ApplicationStatus[] }[] = 
 ];
 
 export default function ApplicationsPage() {
-  const { user, firestore, isUserLoading } = useFirebase();
+  const { user, firestore, userProfile, isUserLoading, isProfileLoading } = useFirebase();
   const [activeTab, setActiveTab] = useState(TABS[0].value);
-
-  const userProfileRef = useMemoFirebase(() => (user ? doc(firestore, 'users', user.uid) : null), [user, firestore]);
-  const { data: userProfile, isLoading: isProfileLoading } = useDoc<AppUser>(userProfileRef);
 
   const applicationsCollectionRef = useMemoFirebase(() => collection(firestore, 'internship_applications'), [firestore]);
 

@@ -1,14 +1,14 @@
 'use client';
 
 import { useSearchParams } from 'next/navigation';
-import { useFirebase, useCollection, useDoc, useMemoFirebase } from '@/firebase';
+import { useFirebase, useCollection, useMemoFirebase } from '@/firebase';
 import { InternshipCard } from '@/components/dashboard/internship-card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { PlusCircle, Loader2 } from 'lucide-react';
-import { collection, query, where, doc } from 'firebase/firestore';
-import { InternshipPosting, User } from '@/lib/types';
+import { collection, query, where } from 'firebase/firestore';
+import { InternshipPosting } from '@/lib/types';
 import React, { useState, useEffect, useMemo } from 'react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
@@ -16,16 +16,13 @@ import { Switch } from '@/components/ui/switch';
 
 export default function InternshipsPage() {
   const searchParams = useSearchParams();
-  const { user, firestore, isUserLoading } = useFirebase();
+  const { user, firestore, userProfile, isUserLoading, isProfileLoading } = useFirebase();
   const [queryValue, setQueryValue] = useState(searchParams.get('query') || '');
   const [searchQuery, setSearchQuery] = useState(searchParams.get('query') || '');
 
   // New states for filters
   const [locationFilter, setLocationFilter] = useState<string>('');
   const [isPaidFilter, setIsPaidFilter] = useState<boolean>(false);
-
-  const userDocRef = useMemoFirebase(() => (user ? doc(firestore, 'users', user.uid) : null), [user, firestore]);
-  const { data: userProfile, isLoading: isProfileLoading } = useDoc<User>(userDocRef);
 
   const internshipsCollectionRef = useMemoFirebase(() => collection(firestore, 'internship_postings'), [firestore]);
   

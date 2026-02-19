@@ -4,19 +4,16 @@ import { redirect } from "next/navigation";
 import { StudentProfileForm } from "@/components/dashboard/student-profile-form";
 import { CompanyProfileForm } from "@/components/dashboard/company-profile-form";
 import { doc } from "firebase/firestore";
-import { User as AppUser, StudentProfile, CompanyProfile } from "@/lib/types";
+import { StudentProfile, CompanyProfile } from "@/lib/types";
 import { Loader2 } from "lucide-react";
 
 export default function ProfilePage() {
-  const { user, firestore, isUserLoading } = useFirebase();
+  const { user, firestore, userProfile, isUserLoading, isProfileLoading } = useFirebase();
 
-  const userProfileRef = useMemoFirebase(() => (user ? doc(firestore, 'users', user.uid) : null), [user, firestore]);
-  const { data: userProfile, isLoading: isProfileLoading } = useDoc<AppUser>(userProfileRef);
-
-  const studentProfileRef = useMemoFirebase(() => (user && userProfile?.role === 'student' ? doc(firestore, 'users', user.uid, 'studentProfile', user.uid) : null), [user, userProfile]);
+  const studentProfileRef = useMemoFirebase(() => (user && userProfile?.role === 'student' ? doc(firestore, 'users', user.uid, 'studentProfile', user.uid) : null), [user, userProfile, firestore]);
   const { data: studentProfile, isLoading: isStudentProfileLoading } = useDoc<StudentProfile>(studentProfileRef);
   
-  const companyProfileRef = useMemoFirebase(() => (user && userProfile?.role === 'company' ? doc(firestore, 'users', user.uid, 'companyProfile', user.uid) : null), [user, userProfile]);
+  const companyProfileRef = useMemoFirebase(() => (user && userProfile?.role === 'company' ? doc(firestore, 'users', user.uid, 'companyProfile', user.uid) : null), [user, userProfile, firestore]);
   const { data: companyProfile, isLoading: isCompanyProfileLoading } = useDoc<CompanyProfile>(companyProfileRef);
 
   const isLoading = isUserLoading || isProfileLoading || isStudentProfileLoading || isCompanyProfileLoading;

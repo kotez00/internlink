@@ -2,7 +2,7 @@
 
 import { useFirebase, useDoc, useMemoFirebase, useCollection } from '@/firebase';
 import { redirect, notFound, useParams } from 'next/navigation';
-import { InternshipPosting, CompanyProfile, User as AppUser, InternshipApplication } from '@/lib/types';
+import { InternshipPosting, CompanyProfile, InternshipApplication } from '@/lib/types';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { MapPin, Briefcase, Clock, Building, Globe, Loader2, Users, DollarSign, Calendar } from 'lucide-react';
@@ -18,15 +18,12 @@ import { format } from 'date-fns';
 
 export default function InternshipDetailPage() {
   const params = useParams();
-  const { user, firestore, isUserLoading } = useFirebase();
+  const { user, firestore, userProfile, isUserLoading, isProfileLoading } = useFirebase();
   const { toast } = useToast();
   const [isApplying, setIsApplying] = useState(false);
 
   const internshipId = params.id as string;
   
-  const userProfileRef = useMemoFirebase(() => (user ? doc(firestore, 'users', user.uid) : null), [user, firestore]);
-  const { data: userProfile, isLoading: isProfileLoading } = useDoc<AppUser>(userProfileRef);
-
   const internshipRef = useMemoFirebase(
     () => (internshipId ? doc(firestore, 'internship_postings', internshipId) : null),
     [firestore, internshipId]
