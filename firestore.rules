@@ -208,10 +208,7 @@ service cloud.firestore {
      * @principle Implements public read with owner-only writes.
      */
     match /internship_postings/{internshipPostingId} {
-      // CRITICAL: This rule depends on a denormalized `companyProfileId` field on each
-      // posting document. This field must contain the Firebase Auth UID of the company
-      // user who created the posting.
-      allow get, list: if true;
+      allow get, list: if isSignedIn();
       allow create: if isSignedIn() && request.resource.data.companyProfileId == request.auth.uid;
       allow update, delete: if isExistingOwner(resource.data.companyProfileId);
     }
