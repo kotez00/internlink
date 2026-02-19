@@ -63,14 +63,6 @@ service cloud.firestore {
     function isImmutable(field) {
       return request.resource.data[field] == resource.data[field];
     }
-    
-    /**
-     * Checks if the user is a company.
-     */
-    function isCompany() {
-      let userDocData = get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
-      return isSignedIn() && 'role' in userDocData && userDocData.role == 'company';
-    }
 
     /**
      * Checks if the user has an admin role document.
@@ -94,13 +86,15 @@ service cloud.firestore {
     /**
      * @description Users can create, read, update, and delete their own user document.
      *              Listing all users is strictly forbidden to prevent user enumeration.
+     *              Reading other user profiles is allowed for any signed-in user to facilitate features
+     *              like companies viewing applicant profiles.
      * @path        /users/{userId}
-     * @allow       (create) An authenticated user creating their own document.
+     * @allow       (get) Any signed-in user. (create) An authenticated user creating their own document.
      * @deny        (list) Any user trying to list all documents in the /users collection.
      * @principle   Restricts access to a user's own data tree and enforces self-creation.
      */
     match /users/{userId} {
-      allow get: if isOwner(userId) || isAdmin() || isCompany();
+      allow get: if isSignedIn();
       allow list: if false;
       allow create: if isOwner(userId) && request.resource.data.id == userId;
       allow update: if isExistingOwner(userId) && isImmutable('id');
@@ -108,13 +102,13 @@ service cloud.firestore {
 
       /**
        * @description A user can manage all documents within their own student profile subcollection.
+       *              Other signed-in users can read profiles.
        * @path        /users/{userId}/studentProfile/{profileId}
-       * @allow       (create) The owner of /users/{userId} creating their student profile.
-       * @deny        (get) A different user trying to read this profile.
-       * @principle   Enforces document ownership for all operations within a user's private data tree.
+       * @allow       (get, list) Any signed-in user. (create) The owner of /users/{userId}.
+       * @principle   Enforces document ownership for write operations within a user's private data tree.
        */
       match /studentProfile/{profileId} {
-        allow get, list: if isOwner(userId) || isCompany();
+        allow get, list: if isSignedIn();
         allow create: if isOwner(userId) && request.resource.data.userId == userId;
         allow update: if isExistingOwner(userId) && isImmutable('userId');
         allow delete: if isExistingOwner(userId);
