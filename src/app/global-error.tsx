@@ -2,7 +2,7 @@
 
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
-import { AlertTriangle } from 'lucide-react'
+import Image from 'next/image'
 import Link from 'next/link'
 
 export default function GlobalError({
@@ -33,8 +33,15 @@ export default function GlobalError({
         <div className="flex min-h-screen items-center justify-center bg-background p-4 font-body">
           <Card className="w-full max-w-lg text-center">
             <CardHeader>
-              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-destructive/10">
-                <AlertTriangle className="h-6 w-6 text-destructive" />
+              <div className="mx-auto">
+                <Image
+                  src="https://picsum.photos/seed/error/128/128"
+                  alt="Error illustration"
+                  width={128}
+                  height={128}
+                  className="rounded-lg"
+                  data-ai-hint="error illustration"
+                />
               </div>
               <CardTitle className="mt-4 font-headline text-2xl">
                 Something Went Wrong
