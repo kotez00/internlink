@@ -3,12 +3,7 @@ rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
     
-    // Default deny all reads and writes
-    match /{allPaths=**} {
-      allow read, write: if false;
-    }
-
-    // Allow public read for all files
+    // Allow public read access to all files. This is necessary for the image URLs to be displayed in the app.
     match /{allPaths=**} {
       allow read;
     }
