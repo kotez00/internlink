@@ -202,63 +202,78 @@ export const StudentProfileForm = forwardRef<StudentProfileFormHandle, StudentPr
         uploadResume(file, path, { acceptedTypes: ['application/pdf'], typeErrorMsg: 'Please select a PDF file.' })
       ]);
 
-      if (parsedData && newResumeUrl) {
-          const currentValues = form.getValues();
-
-           // 1. Merge top-level string fields, preferring new data only if it exists
-          const newTopLevelValues = {
-              firstName: parsedData.firstName || currentValues.firstName,
-              lastName: parsedData.lastName || currentValues.lastName,
-              headline: parsedData.headline || currentValues.headline,
-              summary: parsedData.summary || currentValues.summary,
-              location: parsedData.location || currentValues.location,
-              contactNumber: parsedData.contactNumber || currentValues.contactNumber,
-              portfolioUrl: parsedData.portfolioUrl || currentValues.portfolioUrl,
-              linkedinProfileUrl: parsedData.linkedinProfileUrl || currentValues.linkedinProfileUrl,
-              githubProfileUrl: parsedData.githubProfileUrl || currentValues.githubProfileUrl,
-          };
-
-          // 2. Merge skills (Set union is correct)
-          const mergedSkills = [...new Set([...(currentValues.skills || []), ...(parsedData.skills || [])])];
-
-          // 3. Merge Education & Experience (using a Map to dedupe)
-          const mergeSubArray = <T,>(existing: T[] = [], incoming: T[] = [], keyFn: (item: T) => string): T[] => {
-              const itemMap = new Map<string, T>();
-              existing.forEach(item => itemMap.set(keyFn(item), item));
-              (incoming || []).forEach(item => itemMap.set(keyFn(item), item)); // New items overwrite old
-              return Array.from(itemMap.values());
-          };
-
-          const mergedEducation = mergeSubArray(
-              currentValues.education,
-              parsedData.education,
-              (e) => `${(e as Education).institutionName?.toLowerCase().trim()}-${(e as Education).degree?.toLowerCase().trim()}`
-          );
-
-          const mergedExperience = mergeSubArray(
-              currentValues.experience,
-              parsedData.experience,
-              (e) => `${(e as Experience).title?.toLowerCase().trim()}-${(e as Experience).companyName?.toLowerCase().trim()}`
-          );
-          
-          // Construct the final object for reset
-          form.reset({
-              ...currentValues, // Start with current values as a base
-              ...newTopLevelValues,
-              skills: mergedSkills,
-              education: mergedEducation,
-              experience: mergedExperience,
-              resumeUrl: newResumeUrl, // Always update the resume URL
-              profileImageUrl: currentValues.profileImageUrl, // Explicitly carry over the image URL
-          });
-
-          toast({
-              title: "Profile Autofilled",
-              description: "Your profile has been updated with information from your CV. Please review and save.",
-          });
-      } else {
-        throw new Error("Failed to parse or upload the CV.");
+      if (!parsedData || !newResumeUrl) {
+        throw new Error("Failed to parse or upload the CV. Please try again.");
       }
+
+      if (Object.keys(parsedData).length === 0) {
+        toast({
+            variant: "destructive",
+            title: "Analysis Failed",
+            description: "The AI could not extract any information from this CV. It may be an image-based PDF or in an unsupported format.",
+        });
+        // Even if parsing returns nothing, we still uploaded the resume, so update the URL.
+        form.setValue('resumeUrl', newResumeUrl);
+        toast({
+            title: "Resume Uploaded",
+            description: "Your new resume has been uploaded and linked. You can save your profile.",
+        });
+        return;
+      }
+
+      const currentValues = form.getValues();
+
+       // 1. Merge top-level string fields, preferring new data only if it exists
+      const newTopLevelValues = {
+          firstName: parsedData.firstName || currentValues.firstName,
+          lastName: parsedData.lastName || currentValues.lastName,
+          headline: parsedData.headline || currentValues.headline,
+          summary: parsedData.summary || currentValues.summary,
+          location: parsedData.location || currentValues.location,
+          contactNumber: parsedData.contactNumber || currentValues.contactNumber,
+          portfolioUrl: parsedData.portfolioUrl || currentValues.portfolioUrl,
+          linkedinProfileUrl: parsedData.linkedinProfileUrl || currentValues.linkedinProfileUrl,
+          githubProfileUrl: parsedData.githubProfileUrl || currentValues.githubProfileUrl,
+      };
+
+      // 2. Merge skills (Set union is correct)
+      const mergedSkills = [...new Set([...(currentValues.skills || []), ...(parsedData.skills || [])])];
+
+      // 3. Merge Education & Experience (using a Map to dedupe)
+      const mergeSubArray = <T,>(existing: T[] = [], incoming: T[] = [], keyFn: (item: T) => string): T[] => {
+          const itemMap = new Map<string, T>();
+          existing.forEach(item => itemMap.set(keyFn(item), item));
+          (incoming || []).forEach(item => itemMap.set(keyFn(item), item)); // New items overwrite old
+          return Array.from(itemMap.values());
+      };
+
+      const mergedEducation = mergeSubArray(
+          currentValues.education,
+          parsedData.education,
+          (e) => `${(e as Education).institutionName?.toLowerCase().trim()}-${(e as Education).degree?.toLowerCase().trim()}`
+      );
+
+      const mergedExperience = mergeSubArray(
+          currentValues.experience,
+          parsedData.experience,
+          (e) => `${(e as Experience).title?.toLowerCase().trim()}-${(e as Experience).companyName?.toLowerCase().trim()}`
+      );
+      
+      // Construct the final object for reset
+      form.reset({
+          ...currentValues, // Start with current values as a base
+          ...newTopLevelValues,
+          skills: mergedSkills,
+          education: mergedEducation,
+          experience: mergedExperience,
+          resumeUrl: newResumeUrl, // Always update the resume URL
+          profileImageUrl: currentValues.profileImageUrl, // Explicitly carry over the image URL
+      });
+
+      toast({
+          title: "Profile Autofilled",
+          description: "Your profile has been updated with information from your CV. Please review and save.",
+      });
 
     } catch (e) {
         console.error("Autofill error:", e);
