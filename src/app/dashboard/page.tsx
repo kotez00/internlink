@@ -28,7 +28,7 @@ export default function DashboardPage() {
   // Queries for stats
   const studentApplicationsQuery = useMemo(() => {
       if (!firestore || !user || userProfile?.role !== 'student') return null;
-      return query(collection(firestore, 'internship_applications'), where('_authorizedUsers', 'array-contains', user.uid));
+      return query(collection(firestore, 'internship_applications'), where('studentUserId', '==', user.uid));
   }, [firestore, user, userProfile]);
   const { data: studentApplications, isLoading: isLoadingStudentApps } = useCollection<InternshipApplication>(studentApplicationsQuery);
 
@@ -40,7 +40,7 @@ export default function DashboardPage() {
 
   const companyApplicationsQuery = useMemo(() => {
       if (!firestore || !user || userProfile?.role !== 'company') return null;
-      return query(collection(firestore, 'internship_applications'), where('_authorizedUsers', 'array-contains', user.uid));
+      return query(collection(firestore, 'internship_applications'), where('companyUserId', '==', user.uid));
   }, [firestore, user, userProfile]);
   const { data: companyApplications, isLoading: isLoadingCompanyApps } = useCollection<InternshipApplication>(companyApplicationsQuery);
 

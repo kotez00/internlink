@@ -17,12 +17,12 @@ interface ApplicationCardProps {
   application: InternshipApplication;
 }
 
-const statusConfig = {
-    submitted: { label: 'Submitted', icon: <Clock className="h-3 w-3" />, color: 'bg-blue-500' },
-    reviewed: { label: 'Reviewed', icon: <MoreHorizontal className="h-3 w-3" />, color: 'bg-yellow-500' },
-    shortlisted: { label: 'Shortlisted', icon: <CheckCircle className="h-3 w-3" />, color: 'bg-green-500' },
-    rejected: { label: 'Rejected', icon: <XCircle className="h-3 w-3" />, color: 'bg-red-500' },
-    accepted: { label: 'Accepted', icon: <CheckCircle className="h-3 w-3" />, color: 'bg-purple-500' },
+const statusConfig: Record<InternshipApplication['status'], { label: string; icon: React.ReactNode; color: string; }> = {
+    submitted: { label: 'Submitted', icon: <Clock className="h-3 w-3" />, color: 'bg-blue-500 text-blue-foreground' },
+    reviewed: { label: 'Reviewed', icon: <MoreHorizontal className="h-3 w-3" />, color: 'bg-yellow-500 text-yellow-foreground' },
+    shortlisted: { label: 'Shortlisted', icon: <CheckCircle className="h-3 w-3" />, color: 'bg-green-500 text-green-foreground' },
+    accepted: { label: 'Accepted', icon: <CheckCircle className="h-3 w-3" />, color: 'bg-purple-500 text-purple-foreground' },
+    rejected: { label: 'Rejected', icon: <XCircle className="h-3 w-3" />, color: 'bg-red-500 text-red-foreground' },
 };
 
 
@@ -63,7 +63,7 @@ export function ApplicationCard({ application }: ApplicationCardProps) {
           <Card>
               <CardHeader>
                   <CardTitle>Application Data Missing</CardTitle>
-                  <CardDescription>The internship associated with this application could not be found.</CardDescription>
+                  <CardDescription>The internship associated with this application could not be found. It may have been deleted.</CardDescription>
               </CardHeader>
           </Card>
       )
@@ -82,8 +82,8 @@ export function ApplicationCard({ application }: ApplicationCardProps) {
                 <CardTitle className="font-headline text-lg">{internship.title}</CardTitle>
                 <CardDescription className="flex items-center gap-2"><Building className="h-4 w-4" />{internship.companyName || 'A Company'}</CardDescription>
             </div>
-            <Badge variant="secondary" className="flex items-center gap-1.5">
-                <div className={cn("h-2 w-2 rounded-full", currentStatus.color)}></div>
+             <Badge variant="secondary" className={cn("flex items-center gap-1.5", currentStatus.color)}>
+                {currentStatus.icon}
                 {currentStatus.label}
             </Badge>
         </CardHeader>

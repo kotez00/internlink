@@ -24,7 +24,7 @@ export function ApplyButton({ internshipId, companyProfileId, internshipTitle }:
         if (!firestore || !user || !internshipId) return null;
         return query(
             collection(firestore, 'internship_applications'),
-            where('_authorizedUsers', 'array-contains', user.uid),
+            where('studentUserId', '==', user.uid),
             where('internshipPostingId', '==', internshipId)
         );
     }, [firestore, user, internshipId]);
@@ -49,7 +49,6 @@ export function ApplyButton({ internshipId, companyProfileId, internshipTitle }:
             status: 'submitted' as const,
             createdAt: new Date().toISOString(),
             updatedAt: new Date().toISOString(),
-            _authorizedUsers: [user.uid, companyProfileId],
         };
         
         addDocumentNonBlocking(collection(firestore, 'internship_applications'), applicationPayload)

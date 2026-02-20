@@ -10,8 +10,8 @@ import { redirect } from 'next/navigation';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 type ApplicationStatus = InternshipApplication['status'];
-const TABS: { value: string; label: string; statuses: ApplicationStatus[] }[] = [
-    { value: 'all', label: 'All', statuses: ['submitted', 'reviewed', 'shortlisted', 'accepted', 'rejected'] },
+const TABS: { value: string; label: string; statuses?: ApplicationStatus[] }[] = [
+    { value: 'all', label: 'All' },
     { value: 'active', label: 'Active', statuses: ['submitted', 'reviewed', 'shortlisted'] },
     { value: 'accepted', label: 'Accepted', statuses: ['accepted'] },
     { value: 'rejected', label: 'Rejected', statuses: ['rejected'] },
@@ -23,10 +23,10 @@ export default function ApplicationsPage() {
   const [activeTab, setActiveTab] = useState(TABS[0].value);
 
   const applicationsQuery = useMemo(() => {
-    if (!firestore || !user || !userProfile || userProfile.role !== 'student') return null;
+    if (!firestore || !user || userProfile?.role !== 'student') return null;
     return query(
         collection(firestore, 'internship_applications'), 
-        where('_authorizedUsers', 'array-contains', user.uid)
+        where('studentUserId', '==', user.uid)
     );
   }, [firestore, user, userProfile]);
 
@@ -37,8 +37,8 @@ export default function ApplicationsPage() {
     const sortedApplications = [...applications].sort((a, b) => new Date(b.applicationDate).getTime() - new Date(a.applicationDate).getTime());
     
     const activeTabInfo = TABS.find(tab => tab.value === activeTab);
-    if (!activeTabInfo || activeTabInfo.value === 'all') return sortedApplications;
-    return sortedApplications.filter(app => activeTabInfo.statuses.includes(app.status));
+    if (!activeTabInfo || !activeTabInfo.statuses) return sortedApplications;
+    return sortedApplications.filter(app => activeTabInfo.statuses!.includes(app.status));
   }, [applications, activeTab]);
 
   const isLoading = isUserLoading || isProfileLoading || isLoadingApplications;
