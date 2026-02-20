@@ -18,14 +18,10 @@ import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { CompanyProfile } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
-import { useFirestore, useUser, setDocumentNonBlocking, useStorage } from '@/firebase';
+import { useFirestore, useUser, setDocumentNonBlocking } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
-import { useState, useRef } from 'react';
-import { ref as storageRef, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
-import { UploadCloud, Loader2 } from 'lucide-react';
-import { Progress } from '../ui/progress';
 
 const profileSchema = z.object({
   companyName: z.string().min(1, "Company name is required"),
@@ -35,7 +31,7 @@ const profileSchema = z.object({
   missionStatement: z.string().optional(),
   cultureDescription: z.string().optional(),
   websiteUrl: z.string().url("Must be a valid URL").optional().or(z.literal('')),
-  logoUrl: z.string().url().optional().or(z.literal('')),
+  logoUrl: z.string().url("Must be a valid URL").optional().or(z.literal('')),
   headquartersLocation: z.string().optional(),
   contactEmail: z.string().email().optional().or(z.literal('')),
   contactPhone: z.string().optional(),
@@ -46,11 +42,6 @@ export function CompanyProfileForm({ profile }: { profile: CompanyProfile }) {
   const { toast } = useToast();
   const { firestore } = useFirestore();
   const { user } = useUser();
-  const storage = useStorage();
-  
-  const [isUploading, setIsUploading] = useState(false);
-  const [uploadProgress, setUploadProgress] = useState(0);
-  const fileInputRef = useRef<HTMLInputElement>(null);
   
   const form = useForm<z.infer<typeof profileSchema>>({
     resolver: zodResolver(profileSchema),
@@ -69,45 +60,6 @@ export function CompanyProfileForm({ profile }: { profile: CompanyProfile }) {
       foundedDate: profile.foundedDate || '',
     },
   });
-
-  const logoUrl = form.watch('logoUrl');
-
-  const handleLogoUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file || !user) return;
-
-    setIsUploading(true);
-    setUploadProgress(0);
-
-    const logoStorageRef = storageRef(storage, `company-logos/${user.uid}/${file.name}`);
-    const uploadTask = uploadBytesResumable(logoStorageRef, file);
-
-    uploadTask.on('state_changed', 
-      (snapshot) => {
-        const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
-        setUploadProgress(progress);
-      }, 
-      (error) => {
-        setIsUploading(false);
-        toast({
-          variant: 'destructive',
-          title: 'Upload Failed',
-          description: error.message,
-        });
-      }, 
-      () => {
-        getDownloadURL(uploadTask.snapshot.ref).then((downloadURL) => {
-          form.setValue('logoUrl', downloadURL, { shouldValidate: true });
-          setIsUploading(false);
-          toast({
-            title: 'Logo Uploaded',
-            description: 'Your new company logo has been uploaded. Remember to save your profile changes.',
-          });
-        });
-      }
-    );
-  };
-
 
   function onSubmit(values: z.infer<typeof profileSchema>) {
     if (!user) return;
@@ -138,37 +90,18 @@ export function CompanyProfileForm({ profile }: { profile: CompanyProfile }) {
                 name="logoUrl"
                 render={({ field }) => (
                     <FormItem>
-                        <FormLabel>Company Logo</FormLabel>
+                        <FormLabel>Company Logo URL</FormLabel>
                         <div className="flex items-center gap-4">
                             <Avatar className="h-20 w-20">
-                                <AvatarImage src={logoUrl} alt={form.getValues('companyName')} />
+                                <AvatarImage src={field.value} alt={form.getValues('companyName')} />
                                 <AvatarFallback className="text-2xl">{getInitials(form.getValues('companyName'))}</AvatarFallback>
                             </Avatar>
-                            <div className="flex-1 space-y-2">
-                                <Input
-                                    type="file"
-                                    accept="image/png, image/jpeg, image/gif"
-                                    ref={fileInputRef}
-                                    className="hidden"
-                                    onChange={handleLogoUpload}
-                                    disabled={isUploading}
-                                />
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    onClick={() => fileInputRef.current?.click()}
-                                    disabled={isUploading}
-                                >
-                                    {isUploading ? (
-                                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                                    ) : (
-                                        <UploadCloud className="mr-2 h-4 w-4" />
-                                    )}
-                                    Upload Logo
-                                </Button>
-                                {isUploading && <Progress value={uploadProgress} className="w-full" />}
+                            <div className="w-full">
+                                <FormControl>
+                                    <Input placeholder="https://example.com/logo.png" {...field} />
+                                </FormControl>
                                 <FormDescription>
-                                    Recommended: a square image, under 2MB.
+                                    Provide a public URL to your company logo. You can use a service like Imgur.
                                 </FormDescription>
                             </div>
                         </div>
