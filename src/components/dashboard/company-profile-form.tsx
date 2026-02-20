@@ -19,12 +19,13 @@ import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { CompanyProfile } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
-import { useFirestore, useUser } from '@/firebase';
-import { doc, setDoc } from 'firebase/firestore';
+import { doc, setDoc, type Firestore } from 'firebase/firestore';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { useFileUpload } from '@/hooks/use-file-upload';
 import { Progress } from '@/components/ui/progress';
+import type { User as AuthUser } from 'firebase/auth';
+import type { FirebaseStorage } from 'firebase/storage';
 
 const profileSchema = z.object({
   companyName: z.string().min(1, "Company name is required"),
@@ -41,11 +42,16 @@ const profileSchema = z.object({
   foundedDate: z.string().optional(),
 });
 
-export function CompanyProfileForm({ profile }: { profile: CompanyProfile }) {
+interface CompanyProfileFormProps {
+  profile: CompanyProfile;
+  user: AuthUser | null;
+  firestore: Firestore | null;
+  storage: FirebaseStorage | null;
+}
+
+export function CompanyProfileForm({ profile, user, firestore, storage }: CompanyProfileFormProps) {
   const { toast } = useToast();
-  const { firestore } = useFirestore();
-  const { user } = useUser();
-  const { uploadFile, isUploading, progress } = useFileUpload();
+  const { uploadFile, isUploading, progress } = useFileUpload(user, storage);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
   
   const form = useForm<z.infer<typeof profileSchema>>({
@@ -68,7 +74,16 @@ export function CompanyProfileForm({ profile }: { profile: CompanyProfile }) {
 
   const handleLogoUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
-    if (!file || !user) return;
+    if (!file) return;
+
+    if (!user) {
+      toast({
+        variant: 'destructive',
+        title: 'Authentication Error',
+        description: 'You must be logged in to upload a file.',
+      });
+      return;
+    }
 
     const path = `company-logos/${user.uid}/${Date.now()}-${file.name}`;
     const newUrl = await uploadFile(file, path);

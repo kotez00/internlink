@@ -21,11 +21,12 @@ import { StudentProfile } from '@/lib/types';
 import { PlusCircle, Trash2, X } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useState, useRef } from 'react';
-import { useFirestore, useUser } from '@/firebase';
-import { doc, setDoc } from 'firebase/firestore';
+import { doc, setDoc, type Firestore } from 'firebase/firestore';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { useFileUpload } from '@/hooks/use-file-upload';
 import { Progress } from '@/components/ui/progress';
+import type { User as AuthUser } from 'firebase/auth';
+import type { FirebaseStorage } from 'firebase/storage';
 
 const profileSchema = z.object({
   firstName: z.string().min(1, 'First name is required'),
@@ -62,12 +63,17 @@ const profileSchema = z.object({
   })),
 });
 
-export function StudentProfileForm({ profile }: { profile: StudentProfile }) {
+interface StudentProfileFormProps {
+  profile: StudentProfile;
+  user: AuthUser | null;
+  firestore: Firestore | null;
+  storage: FirebaseStorage | null;
+}
+
+export function StudentProfileForm({ profile, user, firestore, storage }: StudentProfileFormProps) {
   const { toast } = useToast();
   const [skillInput, setSkillInput] = useState('');
-  const { firestore } = useFirestore();
-  const { user } = useUser();
-  const { uploadFile, isUploading, progress } = useFileUpload();
+  const { uploadFile, isUploading, progress } = useFileUpload(user, storage);
   const fileInputRef = useRef<HTMLInputElement>(null);
   
   const form = useForm<z.infer<typeof profileSchema>>({
@@ -115,8 +121,17 @@ export function StudentProfileForm({ profile }: { profile: StudentProfile }) {
   
   const handleProfileImageUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
-    if (!file || !user) return;
+    if (!file) return;
 
+    if (!user) {
+      toast({
+        variant: 'destructive',
+        title: 'Authentication Error',
+        description: 'You must be logged in to upload a file.',
+      });
+      return;
+    }
+    
     const path = `profile-pictures/${user.uid}/${Date.now()}-${file.name}`;
     const newUrl = await uploadFile(file, path);
 

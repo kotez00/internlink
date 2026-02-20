@@ -1,9 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import { useStorage, useUser } from '@/firebase';
-import { ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
+import { ref, uploadBytesResumable, getDownloadURL, type FirebaseStorage } from 'firebase/storage';
 import { useToast } from './use-toast';
+import type { User as AuthUser } from 'firebase/auth';
 
 interface FileUploadState {
   isUploading: boolean;
@@ -13,9 +13,7 @@ interface FileUploadState {
   uploadFile: (file: File, path: string) => Promise<string | null>;
 }
 
-export function useFileUpload(): FileUploadState {
-  const { user } = useUser();
-  const storage = useStorage();
+export function useFileUpload(user: AuthUser | null, storage: FirebaseStorage | null): FileUploadState {
   const { toast } = useToast();
 
   const [isUploading, setIsUploading] = useState(false);

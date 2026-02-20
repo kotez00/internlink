@@ -1,5 +1,5 @@
 'use client';
-import { useUser, useDoc, useFirestore } from "@/firebase";
+import { useUser, useDoc, useFirestore, useStorage } from "@/firebase";
 import { redirect } from "next/navigation";
 import { StudentProfileForm } from "@/components/dashboard/student-profile-form";
 import { CompanyProfileForm } from "@/components/dashboard/company-profile-form";
@@ -11,6 +11,7 @@ import { useMemo } from "react";
 export default function ProfilePage() {
   const { user, userProfile, isUserLoading, isProfileLoading } = useUser();
   const firestore = useFirestore();
+  const storage = useStorage();
 
   const studentProfileRef = useMemo(() => (user && userProfile?.role === 'student' ? doc(firestore, 'users', user.uid, 'studentProfile', user.uid) : null), [user, userProfile, firestore]);
   const { data: studentProfileData, isLoading: isStudentProfileLoading } = useDoc<StudentProfile>(studentProfileRef);
@@ -47,12 +48,18 @@ export default function ProfilePage() {
       {userProfile.role === 'student' && studentProfileData && (
         <StudentProfileForm
           profile={studentProfileData}
+          user={user}
+          firestore={firestore}
+          storage={storage}
         />
       )}
 
       {userProfile.role === 'company' && companyProfileData && (
         <CompanyProfileForm
           profile={companyProfileData}
+          user={user}
+          firestore={firestore}
+          storage={storage}
         />
       )}
 
