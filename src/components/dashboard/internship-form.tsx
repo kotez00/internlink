@@ -67,7 +67,7 @@ export function InternshipForm({ internship }: InternshipFormProps) {
   const [isParsing, setIsParsing] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const companyProfileRef = useMemo(() => (user ? doc(firestore, 'users', user.uid, 'companyProfile', user.uid) : null), [user, firestore]);
+  const companyProfileRef = useMemo(() => (user && firestore ? doc(firestore, 'users', user.uid, 'companyProfile', user.uid) : null), [user, firestore]);
   const { data: companyProfile, isLoading: isProfileLoading } = useDoc<CompanyProfile>(companyProfileRef);
 
   const form = useForm<z.infer<typeof formSchema>>({

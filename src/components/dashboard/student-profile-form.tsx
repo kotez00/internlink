@@ -106,7 +106,7 @@ export function StudentProfileForm({ profile }: { profile: StudentProfile }) {
   };
 
   function onSubmit(values: z.infer<typeof profileSchema>) {
-    if (!user) return;
+    if (!user || !firestore) return;
 
     const profileRef = doc(firestore, 'users', user.uid, 'studentProfile', user.uid);
     setDocumentNonBlocking(profileRef, {

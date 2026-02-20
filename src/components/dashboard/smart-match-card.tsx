@@ -96,13 +96,13 @@ export function SmartMatchCard({ internshipId }: { internshipId: string }) {
   const { user } = useUser();
 
   const studentProfileRef = useMemo(() => 
-    user ? doc(firestore, 'users', user.uid, 'studentProfile', user.uid) : null, 
+    (user && firestore ? doc(firestore, 'users', user.uid, 'studentProfile', user.uid) : null), 
     [firestore, user]
   );
   const { data: studentProfile } = useDoc<StudentProfile>(studentProfileRef);
   
   const internshipRef = useMemo(() => 
-    doc(firestore, 'internship_postings', internshipId), 
+    (firestore ? doc(firestore, 'internship_postings', internshipId) : null), 
     [firestore, internshipId]
   );
   const { data: internship } = useDoc<InternshipPosting>(internshipRef);

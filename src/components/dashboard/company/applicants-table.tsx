@@ -42,13 +42,14 @@ function ApplicantRow({ application }: { application: InternshipApplication }) {
     const { toast } = useToast();
     const router = useRouter();
 
-    const studentUserRef = useMemo(() => doc(firestore, 'users', application.studentUserId), [firestore, application.studentUserId]);
+    const studentUserRef = useMemo(() => (firestore ? doc(firestore, 'users', application.studentUserId) : null), [firestore, application.studentUserId]);
     const { data: studentUser, isLoading: isUserLoading } = useDoc<AppUser>(studentUserRef);
     
-    const studentProfileRef = useMemo(() => doc(firestore, 'users', application.studentUserId, 'studentProfile', application.studentUserId), [firestore, application.studentUserId]);
+    const studentProfileRef = useMemo(() => (firestore ? doc(firestore, 'users', application.studentUserId, 'studentProfile', application.studentUserId) : null), [firestore, application.studentUserId]);
     const { data: studentProfile, isLoading: isProfileLoading } = useDoc<StudentProfile>(studentProfileRef);
     
     const handleStatusUpdate = (newStatus: InternshipApplication['status']) => {
+        if (!firestore) return;
         const applicationRef = doc(firestore, 'internship_applications', application.id);
         updateDocumentNonBlocking(applicationRef, { status: newStatus, updatedAt: new Date().toISOString() });
         toast({

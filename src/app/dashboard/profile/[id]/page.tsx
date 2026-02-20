@@ -52,12 +52,12 @@ function ExperienceCard({ experience }: { experience: Experience }) {
 export default function StudentProfileViewPage() {
     const params = useParams();
     const studentId = params.id as string;
-    const { firestore } = useFirestore();
+    const firestore = useFirestore();
 
-    const studentUserRef = useMemo(() => studentId ? doc(firestore, 'users', studentId) : null, [firestore, studentId]);
+    const studentUserRef = useMemo(() => (firestore && studentId ? doc(firestore, 'users', studentId) : null), [firestore, studentId]);
     const { data: studentUser, isLoading: isUserLoading, error: userError } = useDoc<AppUser>(studentUserRef);
     
-    const studentProfileRef = useMemo(() => studentId ? doc(firestore, 'users', studentId, 'studentProfile', studentId) : null, [firestore, studentId]);
+    const studentProfileRef = useMemo(() => (firestore && studentId ? doc(firestore, 'users', studentId, 'studentProfile', studentId) : null), [firestore, studentId]);
     const { data: studentProfile, isLoading: isProfileLoading, error: profileError } = useDoc<StudentProfile>(studentProfileRef);
     
     const isLoading = isUserLoading || isProfileLoading;

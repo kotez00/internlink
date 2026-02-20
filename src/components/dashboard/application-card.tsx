@@ -30,7 +30,7 @@ export function ApplicationCard({ application }: ApplicationCardProps) {
   const firestore = useFirestore();
 
   const internshipRef = useMemo(() => 
-    doc(firestore, 'internship_postings', application.internshipPostingId),
+    (firestore ? doc(firestore, 'internship_postings', application.internshipPostingId) : null),
     [firestore, application.internshipPostingId]
   );
   const { data: internship, isLoading: isLoadingInternship } = useDoc<InternshipPosting>(internshipRef);

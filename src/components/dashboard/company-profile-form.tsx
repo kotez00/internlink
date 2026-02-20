@@ -62,7 +62,7 @@ export function CompanyProfileForm({ profile }: { profile: CompanyProfile }) {
   });
 
   function onSubmit(values: z.infer<typeof profileSchema>) {
-    if (!user) return;
+    if (!user || !firestore) return;
     const profileRef = doc(firestore, 'users', user.uid, 'companyProfile', user.uid);
     
     setDocumentNonBlocking(profileRef, { ...values, updatedAt: new Date().toISOString() }, { merge: true });

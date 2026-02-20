@@ -24,6 +24,7 @@ export function useUser(): UseUserResult {
   }>({ user: null, isLoading: true });
 
   useEffect(() => {
+    if (!auth) return;
     const unsubscribe = onAuthStateChanged(auth, (user) => {
       setAuthState({ user, isLoading: false });
     });
@@ -31,7 +32,7 @@ export function useUser(): UseUserResult {
   }, [auth]);
 
   const userProfileRef = useMemo(() => {
-    if (authState.user) {
+    if (authState.user && firestore) {
       return doc(firestore, 'users', authState.user.uid);
     }
     return null;
