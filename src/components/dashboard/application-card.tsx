@@ -2,7 +2,6 @@
 
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { InternshipApplication, InternshipPosting } from '@/lib/types';
-import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { useDoc, useFirestore } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import { Skeleton } from '../ui/skeleton';
@@ -12,6 +11,7 @@ import { Button } from '../ui/button';
 import { useMemo } from 'react';
 import { ApplicationStatusTracker } from './application-status-tracker';
 import { Separator } from '../ui/separator';
+import Image from 'next/image';
 
 interface ApplicationCardProps {
   application: InternshipApplication;
@@ -61,12 +61,13 @@ export function ApplicationCard({ application }: ApplicationCardProps) {
   return (
     <Card>
         <CardHeader className="flex-row gap-4 items-start">
-            <Avatar className="h-12 w-12">
-                <AvatarImage src={internship.companyLogoUrl} alt={internship.companyName || ''} />
-                <AvatarFallback>
-                  <Building className="h-6 w-6 text-muted-foreground" />
-                </AvatarFallback>
-            </Avatar>
+            <Image
+                src={internship.companyLogoUrl || '/assets/building.png'}
+                alt={internship.companyName || 'Company logo'}
+                width={48}
+                height={48}
+                className="rounded-full h-12 w-12 object-cover border"
+            />
             <div className="flex-1">
                 <CardTitle className="font-headline text-lg">{internship.title}</CardTitle>
                 <CardDescription className="flex items-center gap-2"><Building className="h-4 w-4" />{internship.companyName || 'A Company'}</CardDescription>

@@ -4,8 +4,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { InternshipPosting } from '@/lib/types';
-import { MapPin, ArrowRight, DollarSign, Building } from 'lucide-react';
-import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
+import { MapPin, ArrowRight, DollarSign } from 'lucide-react';
 
 interface InternshipCardProps {
   internship: InternshipPosting;
@@ -16,12 +15,13 @@ export function InternshipCard({ internship, showManageButton = false }: Interns
   return (
     <Card className="flex flex-col">
       <CardHeader className="flex-row gap-4 items-start">
-        <Avatar>
-          <AvatarImage src={internship.companyLogoUrl} alt={internship.companyName || ''} />
-          <AvatarFallback>
-            <Building className="h-5 w-5 text-muted-foreground" />
-          </AvatarFallback>
-        </Avatar>
+        <Image
+          src={internship.companyLogoUrl || '/assets/building.png'}
+          alt={internship.companyName || 'Company logo'}
+          width={40}
+          height={40}
+          className="rounded-full h-10 w-10 object-cover border"
+        />
         <div>
           <CardTitle className="font-headline text-lg">{internship.title}</CardTitle>
           <CardDescription>{internship.companyName || 'A Company'}</CardDescription>

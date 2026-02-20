@@ -21,11 +21,11 @@ import { CompanyProfile } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { doc, setDoc, type Firestore } from 'firebase/firestore';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
-import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { useFileUpload } from '@/hooks/use-file-upload';
 import { Progress } from '@/components/ui/progress';
 import type { User as AuthUser } from 'firebase/auth';
 import type { FirebaseStorage } from 'firebase/storage';
+import Image from 'next/image';
 
 const profileSchema = z.object({
   companyName: z.string().min(1, "Company name is required"),
@@ -124,8 +124,6 @@ export function CompanyProfileForm({ profile, user, firestore, storage }: Compan
     }
   }
 
-  const getInitials = (name: string) => name?.split(' ').map(n => n[0]).join('').toUpperCase() || '';
-
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
@@ -143,10 +141,13 @@ export function CompanyProfileForm({ profile, user, firestore, storage }: Compan
                 <FormItem>
                   <FormLabel>Company Logo</FormLabel>
                   <div className="flex items-center gap-4">
-                    <Avatar className="h-20 w-20">
-                      <AvatarImage src={field.value} alt={form.getValues('companyName')} />
-                      <AvatarFallback className="text-2xl">{getInitials(form.getValues('companyName'))}</AvatarFallback>
-                    </Avatar>
+                    <Image
+                      src={field.value || '/assets/building.png'}
+                      alt={form.getValues('companyName') || 'Company logo'}
+                      width={80}
+                      height={80}
+                      className="rounded-full h-20 w-20 object-cover border"
+                    />
                     <div className="w-full space-y-2">
                       <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()} disabled={isUploading}>
                           Upload Image
