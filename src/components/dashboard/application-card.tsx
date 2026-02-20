@@ -34,10 +34,6 @@ export function ApplicationCard({ application }: ApplicationCardProps) {
     [firestore, application.internshipPostingId]
   );
   const { data: internship, isLoading: isLoadingInternship } = useDoc<InternshipPosting>(internshipRef);
-
-  const getInitials = (name?: string) => {
-    return name ? name.split(' ').map(n => n[0]).join('').toUpperCase() : '';
-  }
   
   const currentStatus = statusConfig[application.status];
 
@@ -78,7 +74,9 @@ export function ApplicationCard({ application }: ApplicationCardProps) {
         <CardHeader className="flex-row gap-4 items-start">
             <Avatar className="h-12 w-12">
                 <AvatarImage src={internship.companyLogoUrl} alt={internship.companyName || ''} />
-                <AvatarFallback>{internship.companyName ? getInitials(internship.companyName) : 'C'}</AvatarFallback>
+                <AvatarFallback>
+                  <Building className="h-6 w-6 text-muted-foreground" />
+                </AvatarFallback>
             </Avatar>
             <div className="flex-1">
                 <CardTitle className="font-headline text-lg">{internship.title}</CardTitle>

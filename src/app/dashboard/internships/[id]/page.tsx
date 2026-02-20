@@ -130,7 +130,7 @@ export default function InternshipDetailPage() {
       <div className="space-y-6">
         <Card>
             <CardHeader className="items-center">
-              {internship.companyLogoUrl && (
+              {internship.companyLogoUrl ? (
                 <Image
                   src={internship.companyLogoUrl}
                   alt={`${internship.companyName} logo`}
@@ -138,6 +138,10 @@ export default function InternshipDetailPage() {
                   height={80}
                   className="rounded-full border p-1"
                 />
+              ) : (
+                <div className="flex h-20 w-20 items-center justify-center rounded-full border bg-muted">
+                    <Building className="h-10 w-10 text-muted-foreground" />
+                </div>
               )}
               <CardTitle className="font-headline text-center">{internship.companyName || 'A Company'}</CardTitle>
               <div className="flex flex-wrap justify-center gap-x-4 gap-y-2 text-sm text-muted-foreground">
