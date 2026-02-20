@@ -37,11 +37,11 @@ const profileSchema = z.object({
   summary: z.string().optional(),
   location: z.string().optional(),
   contactNumber: z.string().optional(),
-  portfolioUrl: z.string().url().optional().or(z.literal('')),
-  resumeUrl: z.string().url().optional().or(z.literal('')),
+  portfolioUrl: z.string().url("Must be a valid URL starting with http:// or https://").optional().or(z.literal('')),
+  resumeUrl: z.string().url("Must be a valid URL starting with http:// or https://").optional().or(z.literal('')),
   profileImageUrl: z.string().url("Must be a valid URL.").optional().or(z.literal('')),
-  linkedinProfileUrl: z.string().url().optional().or(z.literal('')),
-  githubProfileUrl: z.string().url().optional().or(z.literal('')),
+  linkedinProfileUrl: z.string().url("Must be a valid URL starting with http:// or https://").optional().or(z.literal('')),
+  githubProfileUrl: z.string().url("Must be a valid URL starting with http:// or https://").optional().or(z.literal('')),
   education: z.array(z.object({
     institutionName: z.string().min(1, "Required"),
     degree: z.string().min(1, "Required"),
@@ -187,15 +187,25 @@ export function StudentProfileForm({ profile, user, firestore, storage }: Studen
 
       if (parsedData && newResumeUrl) {
           const currentValues = form.getValues();
+
+          const fixUrl = (url?: string): string | undefined => {
+            if (!url || url.trim() === '') return undefined;
+            if (url.startsWith('http://') || url.startsWith('https://')) return url;
+            return `https://${url}`;
+          }
+          
           const mergedValues: Partial<StudentProfile> = {
               ...currentValues,
               ...parsedData,
-              // Make sure to merge arrays like skills, education, experience
+              portfolioUrl: fixUrl(parsedData.portfolioUrl),
+              linkedinProfileUrl: fixUrl(parsedData.linkedinProfileUrl),
+              githubProfileUrl: fixUrl(parsedData.githubProfileUrl),
               skills: [...new Set([...(currentValues.skills || []), ...(parsedData.skills || [])])],
-              education: parsedData.education || currentValues.education,
-              experience: parsedData.experience || currentValues.experience,
+              education: parsedData.education && parsedData.education.length > 0 ? parsedData.education : currentValues.education,
+              experience: parsedData.experience && parsedData.experience.length > 0 ? parsedData.experience : currentValues.experience,
               resumeUrl: newResumeUrl,
           };
+          
           form.reset(mergedValues);
 
           toast({

@@ -1,16 +1,8 @@
 'use server';
-/**
- * @fileOverview A Genkit flow for parsing a student's CV/resume from a PDF.
- *
- * - parseCvPdf - A function that extracts profile details from a CV PDF file.
- * - ParseCvPdfInput - The input type for the parseCvPdf function.
- * - ParseCvPdfOutput - The return type for the parseCvPdf function.
- */
 
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
 
-// Schemas for nested objects, mirroring lib/types.ts but for Zod
 const EducationSchema = z.object({
   institutionName: z.string().describe("The name of the educational institution."),
   degree: z.string().describe("The degree obtained (e.g., 'Bachelor of Science')."),
@@ -28,7 +20,6 @@ const ExperienceSchema = z.object({
   endDate: z.string().optional().describe("The end date of the experience, in YYYY-MM-DD format. Leave empty if current."),
   description: z.string().describe("A description of responsibilities and achievements, preferably using bullet points formatted into a single string."),
 });
-
 
 const ParseCvPdfInputSchema = z.object({
   pdfDataUri: z
@@ -49,9 +40,9 @@ const ParseCvPdfOutputSchema = z.object({
     experience: z.array(ExperienceSchema).optional().describe("A list of work or project experiences."),
     location: z.string().optional().describe("The student's city and country."),
     contactNumber: z.string().optional().describe("The student's phone number."),
-    portfolioUrl: z.string().url().optional().describe("A URL to a personal portfolio."),
-    linkedinProfileUrl: z.string().url().optional().describe("A URL to a LinkedIn profile."),
-    githubProfileUrl: z.string().url().optional().describe("A URL to a GitHub profile."),
+    portfolioUrl: z.string().optional().describe("A URL to a personal portfolio."),
+    linkedinProfileUrl: z.string().optional().describe("A URL to a LinkedIn profile."),
+    githubProfileUrl: z.string().optional().describe("A URL to a GitHub profile."),
 });
 export type ParseCvPdfOutput = z.infer<typeof ParseCvPdfOutputSchema>;
 
@@ -79,7 +70,7 @@ Extract the following details:
 - skills: An array of technical and soft skills.
 - education: An array of educational experiences, each with institutionName, degree, fieldOfStudy, startDate, and endDate. Format dates as YYYY-MM-DD. Infer the year if not specified.
 - experience: An array of work/project experiences, each with title, companyName, location, startDate, endDate, and a description. Format dates as YYYY-MM-DD.
-- contact details: Extract location, contactNumber, portfolioUrl, linkedinProfileUrl, and githubProfileUrl if available.
+- contact details: Extract location, contactNumber, portfolioUrl, linkedinProfileUrl, and githubProfileUrl if available. Ensure all URLs are complete, including the 'https://' prefix.
 
 Return only the structured JSON output. Do not add any fields that are not present in the document.`,
 });
