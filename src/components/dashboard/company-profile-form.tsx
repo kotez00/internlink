@@ -1,5 +1,6 @@
 'use client';
 
+import React from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
@@ -22,6 +23,9 @@ import { useFirestore, useUser, setDocumentNonBlocking } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
+import { useFileUpload } from '@/hooks/use-file-upload';
+import { Upload } from 'lucide-react';
+import { Progress } from '../ui/progress';
 
 const profileSchema = z.object({
   companyName: z.string().min(1, "Company name is required"),
@@ -42,6 +46,8 @@ export function CompanyProfileForm({ profile }: { profile: CompanyProfile }) {
   const { toast } = useToast();
   const { firestore } = useFirestore();
   const { user } = useUser();
+  const { uploadFile, isUploading, progress } = useFileUpload();
+  const logoInputRef = React.useRef<HTMLInputElement>(null);
   
   const form = useForm<z.infer<typeof profileSchema>>({
     resolver: zodResolver(profileSchema),
@@ -60,6 +66,22 @@ export function CompanyProfileForm({ profile }: { profile: CompanyProfile }) {
       foundedDate: profile.foundedDate || '',
     },
   });
+
+  const handleLogoUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file || !user) return;
+
+    try {
+      const path = `company-logos/${user.uid}/${file.name}`;
+      const downloadURL = await uploadFile(file, path);
+      if (downloadURL) {
+        form.setValue('logoUrl', downloadURL, { shouldValidate: true, shouldDirty: true });
+      }
+    } catch (error) {
+      console.error("Upload failed in form component", error);
+      // Toast is handled within the useFileUpload hook
+    }
+  };
 
   function onSubmit(values: z.infer<typeof profileSchema>) {
     if (!user || !firestore) return;
@@ -85,30 +107,46 @@ export function CompanyProfileForm({ profile }: { profile: CompanyProfile }) {
           </CardHeader>
           <CardContent className="space-y-4">
             
-             <FormField
-                control={form.control}
-                name="logoUrl"
-                render={({ field }) => (
-                    <FormItem>
-                        <FormLabel>Company Logo URL</FormLabel>
-                        <div className="flex items-center gap-4">
-                            <Avatar className="h-20 w-20">
-                                <AvatarImage src={field.value} alt={form.getValues('companyName')} />
-                                <AvatarFallback className="text-2xl">{getInitials(form.getValues('companyName'))}</AvatarFallback>
-                            </Avatar>
-                            <div className="w-full">
-                                <FormControl>
-                                    <Input placeholder="https://example.com/logo.png" {...field} />
-                                </FormControl>
-                                <FormDescription>
-                                    Provide a public URL to your company logo. You can use a service like Imgur.
-                                </FormDescription>
-                            </div>
-                        </div>
-                         <FormMessage />
-                    </FormItem>
-                )}
+            <FormField
+              control={form.control}
+              name="logoUrl"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Company Logo</FormLabel>
+                  <div className="flex items-center gap-4">
+                    <Avatar className="h-20 w-20">
+                      <AvatarImage src={field.value} alt={form.getValues('companyName')} />
+                      <AvatarFallback className="text-2xl">{getInitials(form.getValues('companyName'))}</AvatarFallback>
+                    </Avatar>
+                    <div className="w-full space-y-2">
+                      <Input
+                          type="file"
+                          accept="image/*"
+                          ref={logoInputRef}
+                          className="hidden"
+                          onChange={handleLogoUpload}
+                          disabled={isUploading}
+                      />
+                      <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() => logoInputRef.current?.click()}
+                          disabled={isUploading}
+                      >
+                          <Upload className="mr-2 h-4 w-4" />
+                          {isUploading ? `Uploading... ${Math.round(progress)}%` : 'Upload Logo'}
+                      </Button>
+                      {isUploading && <Progress value={progress} className="w-full" />}
+                      <FormDescription>
+                          Recommended size: 400x400px. Max 5MB.
+                      </FormDescription>
+                    </div>
+                  </div>
+                  <FormMessage />
+                </FormItem>
+              )}
             />
+
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <FormField
@@ -155,8 +193,6 @@ export function CompanyProfileForm({ profile }: { profile: CompanyProfile }) {
                             <SelectItem value="11-50 employees">11-50 employees</SelectItem>
                             <SelectItem value="51-200 employees">51-200 employees</SelectItem>
                             <SelectItem value="201-500 employees">201-500 employees</SelectItem>
-                            <SelectItem value="501-1000 employees">501-1000 employees</SelectItem>
-                            <SelectItem value="1001-5000 employees">1001-5000 employees</SelectItem>
                             <SelectItem value="5001+ employees">5001+ employees</SelectItem>
                         </SelectContent>
                     </Select>
@@ -281,7 +317,7 @@ export function CompanyProfileForm({ profile }: { profile: CompanyProfile }) {
             </CardContent>
         </Card>
         
-        <Button type="submit" disabled={form.formState.isSubmitting}>
+        <Button type="submit" disabled={form.formState.isSubmitting || isUploading}>
           {form.formState.isSubmitting ? 'Saving...' : 'Save Changes'}
         </Button>
       </form>

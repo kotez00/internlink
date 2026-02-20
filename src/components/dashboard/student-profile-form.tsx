@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import {
   Form,
   FormControl,
+  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -17,11 +18,14 @@ import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { StudentProfile } from '@/lib/types';
-import { PlusCircle, Trash2, X } from 'lucide-react';
+import { PlusCircle, Trash2, X, Upload } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { useFirestore, useUser, setDocumentNonBlocking } from '@/firebase';
 import { doc } from 'firebase/firestore';
+import { useFileUpload } from '@/hooks/use-file-upload';
+import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
+import { Progress } from '../ui/progress';
 
 const profileSchema = z.object({
   firstName: z.string().min(1, 'First name is required'),
@@ -63,6 +67,8 @@ export function StudentProfileForm({ profile }: { profile: StudentProfile }) {
   const [skillInput, setSkillInput] = useState('');
   const { firestore } = useFirestore();
   const { user } = useUser();
+  const { uploadFile, isUploading, progress } = useFileUpload();
+  const profileImageInputRef = useRef<HTMLInputElement>(null);
   
   const form = useForm<z.infer<typeof profileSchema>>({
     resolver: zodResolver(profileSchema),
@@ -93,6 +99,23 @@ export function StudentProfileForm({ profile }: { profile: StudentProfile }) {
   });
   
   const skills = form.watch('skills');
+  const firstName = form.watch('firstName');
+  const lastName = form.watch('lastName');
+
+  const handleProfileImageUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file || !user) return;
+
+    try {
+        const path = `profile-pictures/${user.uid}/${file.name}`;
+        const downloadURL = await uploadFile(file, path);
+        if (downloadURL) {
+            form.setValue('profileImageUrl', downloadURL, { shouldValidate: true, shouldDirty: true });
+        }
+    } catch (error) {
+        console.error("Upload failed in form component", error);
+    }
+  };
 
   const handleAddSkill = () => {
     if (skillInput && !skills.includes(skillInput)) {
@@ -119,6 +142,8 @@ export function StudentProfileForm({ profile }: { profile: StudentProfile }) {
       description: 'Your profile has been saved successfully.',
     });
   }
+  
+  const getInitials = (first: string, last: string) => (first?.[0] || '') + (last?.[0] || '');
 
   return (
     <Form {...form}>
@@ -144,6 +169,50 @@ export function StudentProfileForm({ profile }: { profile: StudentProfile }) {
             )} />
           </CardContent>
         </Card>
+
+        <Card>
+            <CardHeader><CardTitle className="font-headline">Profile Picture</CardTitle></CardHeader>
+            <CardContent>
+                <FormField
+                    control={form.control}
+                    name="profileImageUrl"
+                    render={({ field }) => (
+                        <FormItem>
+                        <div className="flex items-center gap-4">
+                            <Avatar className="h-24 w-24">
+                            <AvatarImage src={field.value} alt={`${firstName} ${lastName}`} />
+                            <AvatarFallback className="text-3xl">{getInitials(firstName, lastName)}</AvatarFallback>
+                            </Avatar>
+                            <div className="w-full space-y-2">
+                            <Input
+                                type="file"
+                                accept="image/*"
+                                ref={profileImageInputRef}
+                                className="hidden"
+                                onChange={handleProfileImageUpload}
+                                disabled={isUploading}
+                            />
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => profileImageInputRef.current?.click()}
+                                disabled={isUploading}
+                            >
+                                <Upload className="mr-2 h-4 w-4" />
+                                {isUploading ? `Uploading... ${Math.round(progress)}%` : 'Upload Picture'}
+                            </Button>
+                            {isUploading && <Progress value={progress} className="w-full" />}
+                            <FormDescription>
+                                Recommended size: 400x400px. Max 5MB.
+                            </FormDescription>
+                            </div>
+                        </div>
+                        <FormMessage />
+                        </FormItem>
+                    )}
+                />
+            </CardContent>
+        </Card>
         
         <Card>
           <CardHeader>
@@ -158,9 +227,6 @@ export function StudentProfileForm({ profile }: { profile: StudentProfile }) {
                       <FormItem><FormLabel>Contact Number</FormLabel><FormControl><Input placeholder="+254 712 345 678" {...field} /></FormControl><FormMessage /></FormItem>
                   )} />
               </div>
-              <FormField control={form.control} name="profileImageUrl" render={({ field }) => (
-                  <FormItem><FormLabel>Profile Image URL</FormLabel><FormControl><Input placeholder="https://..." {...field} /></FormControl><FormMessage /></FormItem>
-              )} />
               <FormField control={form.control} name="portfolioUrl" render={({ field }) => (
                   <FormItem><FormLabel>Portfolio URL</FormLabel><FormControl><Input placeholder="https://your-portfolio.com" {...field} /></FormControl><FormMessage /></FormItem>
               )} />
@@ -291,7 +357,7 @@ export function StudentProfileForm({ profile }: { profile: StudentProfile }) {
           </CardContent>
         </Card>
         
-        <Button type="submit" disabled={form.formState.isSubmitting}>
+        <Button type="submit" disabled={form.formState.isSubmitting || isUploading}>
             {form.formState.isSubmitting ? 'Saving...' : 'Save Changes'}
         </Button>
       </form>

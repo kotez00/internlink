@@ -1,15 +1,22 @@
-
 rules_version = '2';
 
 service firebase.storage {
   match /b/{bucket}/o {
-    // Allow public read access to all files, which is necessary for anyone to view company logos.
+
+    // Allow public read access to all uploaded files for simplicity.
+    // In a production app, you might want to restrict this further.
     match /{allPaths=**} {
       allow read;
     }
 
-    // Allow a user to write to a folder that matches their own user ID within 'company-logos'.
-    // This secures the upload process so users can only change their own logo.
+    // Allow an authenticated user to upload their own profile picture.
+    // The path ensures they can only write to their own user-specific folder.
+    match /profile-pictures/{userId}/{fileName} {
+      allow write: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // Allow an authenticated user to upload their own company logo.
+    // Similar to profile pictures, this is scoped to the user's ID.
     match /company-logos/{userId}/{fileName} {
       allow write: if request.auth != null && request.auth.uid == userId;
     }
