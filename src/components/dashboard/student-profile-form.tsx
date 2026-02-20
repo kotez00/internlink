@@ -20,10 +20,12 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/
 import { StudentProfile } from '@/lib/types';
 import { PlusCircle, Trash2, X } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { useState } from 'react';
-import { useFirestore, useUser, setDocumentNonBlocking } from '@/firebase';
-import { doc } from 'firebase/firestore';
+import { useState, useRef } from 'react';
+import { useFirestore, useUser } from '@/firebase';
+import { doc, setDoc } from 'firebase/firestore';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
+import { useFileUpload } from '@/hooks/use-file-upload';
+import { Progress } from '@/components/ui/progress';
 
 const profileSchema = z.object({
   firstName: z.string().min(1, 'First name is required'),
@@ -65,6 +67,8 @@ export function StudentProfileForm({ profile }: { profile: StudentProfile }) {
   const [skillInput, setSkillInput] = useState('');
   const { firestore } = useFirestore();
   const { user } = useUser();
+  const { uploadFile, isUploading, progress } = useFileUpload();
+  const fileInputRef = useRef<HTMLInputElement>(null);
   
   const form = useForm<z.infer<typeof profileSchema>>({
     resolver: zodResolver(profileSchema),
@@ -108,20 +112,51 @@ export function StudentProfileForm({ profile }: { profile: StudentProfile }) {
   const handleRemoveSkill = (skillToRemove: string) => {
     form.setValue('skills', skills.filter(skill => skill !== skillToRemove));
   };
+  
+  const handleProfileImageUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file || !user) return;
 
-  function onSubmit(values: z.infer<typeof profileSchema>) {
-    if (!user || !firestore) return;
+    const path = `profile-pictures/${user.uid}/${Date.now()}-${file.name}`;
+    const newUrl = await uploadFile(file, path);
+
+    if (newUrl) {
+      form.setValue('profileImageUrl', newUrl, { shouldValidate: true });
+    }
+    
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  };
+
+  async function onSubmit(values: z.infer<typeof profileSchema>) {
+    if (!user || !firestore) {
+        toast({
+            variant: 'destructive',
+            title: 'Authentication Error',
+            description: 'You must be logged in to update your profile.',
+        });
+        return;
+    }
 
     const profileRef = doc(firestore, 'users', user.uid, 'studentProfile', user.uid);
-    setDocumentNonBlocking(profileRef, {
-      ...values,
-      updatedAt: new Date().toISOString(),
-    }, { merge: true });
+    try {
+        await setDoc(profileRef, {
+            ...values,
+            updatedAt: new Date().toISOString(),
+            }, { merge: true });
 
-    toast({
-      title: 'Profile Updated',
-      description: 'Your profile has been saved successfully.',
-    });
+        toast({
+            title: 'Profile Updated',
+            description: 'Your profile has been saved successfully.',
+        });
+    } catch (error: any) {
+         toast({
+            variant: 'destructive',
+            title: 'Save Failed',
+            description: error.message || 'Could not save your profile. Please try again.',
+        });
+    }
   }
   
   const getInitials = (first: string, last: string) => (first?.[0] || '') + (last?.[0] || '');
@@ -165,15 +200,27 @@ export function StudentProfileForm({ profile }: { profile: StudentProfile }) {
                                 <AvatarFallback className="text-3xl">{getInitials(firstName, lastName)}</AvatarFallback>
                             </Avatar>
                             <div className="w-full space-y-2">
-                                <FormLabel>Profile Picture URL</FormLabel>
+                                <FormLabel>Profile Picture</FormLabel>
+                                <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()} disabled={isUploading}>
+                                    Upload Image
+                                </Button>
+                                <Input
+                                    type="file"
+                                    accept="image/*"
+                                    ref={fileInputRef}
+                                    className="hidden"
+                                    onChange={handleProfileImageUpload}
+                                    disabled={isUploading}
+                                />
                                 <FormControl>
-                                    <Input placeholder="https://example.com/your-picture.png" {...field} />
+                                    <Input placeholder="Or paste a public URL to your picture" {...field} />
                                 </FormControl>
-                                <FormDescription>
-                                    Paste a public URL to your profile picture.
-                                </FormDescription>
+                                {isUploading && <Progress value={progress} className="w-full" />}
                             </div>
                         </div>
+                        <FormDescription>
+                           Upload a picture or paste a public URL. The preview will update.
+                        </FormDescription>
                         <FormMessage />
                     </FormItem>
                     )}

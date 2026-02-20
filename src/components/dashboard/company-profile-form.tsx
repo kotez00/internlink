@@ -19,10 +19,12 @@ import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { CompanyProfile } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
-import { useFirestore, useUser, setDocumentNonBlocking } from '@/firebase';
-import { doc } from 'firebase/firestore';
+import { useFirestore, useUser } from '@/firebase';
+import { doc, setDoc } from 'firebase/firestore';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
+import { useFileUpload } from '@/hooks/use-file-upload';
+import { Progress } from '@/components/ui/progress';
 
 const profileSchema = z.object({
   companyName: z.string().min(1, "Company name is required"),
@@ -43,6 +45,8 @@ export function CompanyProfileForm({ profile }: { profile: CompanyProfile }) {
   const { toast } = useToast();
   const { firestore } = useFirestore();
   const { user } = useUser();
+  const { uploadFile, isUploading, progress } = useFileUpload();
+  const fileInputRef = React.useRef<HTMLInputElement>(null);
   
   const form = useForm<z.infer<typeof profileSchema>>({
     resolver: zodResolver(profileSchema),
@@ -62,16 +66,47 @@ export function CompanyProfileForm({ profile }: { profile: CompanyProfile }) {
     },
   });
 
-  function onSubmit(values: z.infer<typeof profileSchema>) {
-    if (!user || !firestore) return;
+  const handleLogoUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file || !user) return;
+
+    const path = `company-logos/${user.uid}/${Date.now()}-${file.name}`;
+    const newUrl = await uploadFile(file, path);
+
+    if (newUrl) {
+      form.setValue('logoUrl', newUrl, { shouldValidate: true });
+    }
+    
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  };
+
+  async function onSubmit(values: z.infer<typeof profileSchema>) {
+    if (!user || !firestore) {
+        toast({
+            variant: 'destructive',
+            title: 'Authentication Error',
+            description: 'You must be logged in to update your profile.',
+        });
+        return;
+    };
+
     const profileRef = doc(firestore, 'users', user.uid, 'companyProfile', user.uid);
     
-    setDocumentNonBlocking(profileRef, { ...values, updatedAt: new Date().toISOString() }, { merge: true });
-    
-    toast({
-      title: 'Profile Updated',
-      description: 'Your company profile has been saved successfully.',
-    });
+    try {
+        await setDoc(profileRef, { ...values, updatedAt: new Date().toISOString() }, { merge: true });
+        toast({
+            title: 'Profile Updated',
+            description: 'Your company profile has been saved successfully.',
+        });
+    } catch (error: any) {
+        toast({
+            variant: 'destructive',
+            title: 'Save Failed',
+            description: error.message || 'Could not save your profile. Please try again.',
+        });
+    }
   }
 
   const getInitials = (name: string) => name?.split(' ').map(n => n[0]).join('').toUpperCase() || '';
@@ -91,21 +126,33 @@ export function CompanyProfileForm({ profile }: { profile: CompanyProfile }) {
               name="logoUrl"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Company Logo URL</FormLabel>
+                  <FormLabel>Company Logo</FormLabel>
                   <div className="flex items-center gap-4">
                     <Avatar className="h-20 w-20">
                       <AvatarImage src={field.value} alt={form.getValues('companyName')} />
                       <AvatarFallback className="text-2xl">{getInitials(form.getValues('companyName'))}</AvatarFallback>
                     </Avatar>
                     <div className="w-full space-y-2">
+                      <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()} disabled={isUploading}>
+                          Upload Image
+                      </Button>
+                      <Input
+                          type="file"
+                          accept="image/*"
+                          ref={fileInputRef}
+                          className="hidden"
+                          onChange={handleLogoUpload}
+                          disabled={isUploading}
+                      />
                       <FormControl>
-                        <Input placeholder="https://example.com/logo.png" {...field} />
+                        <Input placeholder="Or paste a public URL to your logo" {...field} />
                       </FormControl>
-                      <FormDescription>
-                        Paste a public URL to your company's logo. The preview will update automatically.
-                      </FormDescription>
+                      {isUploading && <Progress value={progress} className="w-full" />}
                     </div>
                   </div>
+                  <FormDescription>
+                    Upload a logo or paste a public URL. The preview will update automatically.
+                  </FormDescription>
                   <FormMessage />
                 </FormItem>
               )}
