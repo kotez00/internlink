@@ -18,14 +18,12 @@ import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { StudentProfile } from '@/lib/types';
-import { PlusCircle, Trash2, X, Upload } from 'lucide-react';
+import { PlusCircle, Trash2, X } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { useState, useRef } from 'react';
+import { useState } from 'react';
 import { useFirestore, useUser, setDocumentNonBlocking } from '@/firebase';
 import { doc } from 'firebase/firestore';
-import { useFileUpload } from '@/hooks/use-file-upload';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
-import { Progress } from '../ui/progress';
 
 const profileSchema = z.object({
   firstName: z.string().min(1, 'First name is required'),
@@ -36,7 +34,7 @@ const profileSchema = z.object({
   contactNumber: z.string().optional(),
   portfolioUrl: z.string().url().optional().or(z.literal('')),
   resumeUrl: z.string().url().optional().or(z.literal('')),
-  profileImageUrl: z.string().url().optional().or(z.literal('')),
+  profileImageUrl: z.string().url("Must be a valid URL.").optional().or(z.literal('')),
   linkedinProfileUrl: z.string().url().optional().or(z.literal('')),
   githubProfileUrl: z.string().url().optional().or(z.literal('')),
   education: z.array(z.object({
@@ -67,8 +65,6 @@ export function StudentProfileForm({ profile }: { profile: StudentProfile }) {
   const [skillInput, setSkillInput] = useState('');
   const { firestore } = useFirestore();
   const { user } = useUser();
-  const { uploadFile, isUploading, progress } = useFileUpload();
-  const profileImageInputRef = useRef<HTMLInputElement>(null);
   
   const form = useForm<z.infer<typeof profileSchema>>({
     resolver: zodResolver(profileSchema),
@@ -101,21 +97,6 @@ export function StudentProfileForm({ profile }: { profile: StudentProfile }) {
   const skills = form.watch('skills');
   const firstName = form.watch('firstName');
   const lastName = form.watch('lastName');
-
-  const handleProfileImageUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file || !user) return;
-
-    try {
-        const path = `profile-pictures/${user.uid}/${file.name}`;
-        const downloadURL = await uploadFile(file, path);
-        if (downloadURL) {
-            form.setValue('profileImageUrl', downloadURL, { shouldValidate: true, shouldDirty: true });
-        }
-    } catch (error) {
-        console.error("Upload failed in form component", error);
-    }
-  };
 
   const handleAddSkill = () => {
     if (skillInput && !skills.includes(skillInput)) {
@@ -177,38 +158,24 @@ export function StudentProfileForm({ profile }: { profile: StudentProfile }) {
                     control={form.control}
                     name="profileImageUrl"
                     render={({ field }) => (
-                        <FormItem>
+                    <FormItem>
                         <div className="flex items-center gap-4">
                             <Avatar className="h-24 w-24">
-                            <AvatarImage src={field.value} alt={`${firstName} ${lastName}`} />
-                            <AvatarFallback className="text-3xl">{getInitials(firstName, lastName)}</AvatarFallback>
+                                <AvatarImage src={field.value} alt={`${firstName} ${lastName}`} />
+                                <AvatarFallback className="text-3xl">{getInitials(firstName, lastName)}</AvatarFallback>
                             </Avatar>
                             <div className="w-full space-y-2">
-                            <Input
-                                type="file"
-                                accept="image/*"
-                                ref={profileImageInputRef}
-                                className="hidden"
-                                onChange={handleProfileImageUpload}
-                                disabled={isUploading}
-                            />
-                            <Button
-                                type="button"
-                                variant="outline"
-                                onClick={() => profileImageInputRef.current?.click()}
-                                disabled={isUploading}
-                            >
-                                <Upload className="mr-2 h-4 w-4" />
-                                {isUploading ? `Uploading... ${Math.round(progress)}%` : 'Upload Picture'}
-                            </Button>
-                            {isUploading && <Progress value={progress} className="w-full" />}
-                            <FormDescription>
-                                Recommended size: 400x400px. Max 5MB.
-                            </FormDescription>
+                                <FormLabel>Profile Picture URL</FormLabel>
+                                <FormControl>
+                                    <Input placeholder="https://example.com/your-picture.png" {...field} />
+                                </FormControl>
+                                <FormDescription>
+                                    Paste a public URL to your profile picture.
+                                </FormDescription>
                             </div>
                         </div>
                         <FormMessage />
-                        </FormItem>
+                    </FormItem>
                     )}
                 />
             </CardContent>
@@ -357,7 +324,7 @@ export function StudentProfileForm({ profile }: { profile: StudentProfile }) {
           </CardContent>
         </Card>
         
-        <Button type="submit" disabled={form.formState.isSubmitting || isUploading}>
+        <Button type="submit" disabled={form.formState.isSubmitting}>
             {form.formState.isSubmitting ? 'Saving...' : 'Save Changes'}
         </Button>
       </form>
