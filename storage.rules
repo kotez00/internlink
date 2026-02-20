@@ -4,11 +4,11 @@ rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
     // TEMPORARY DEBUGGING RULE:
-    // Allow any authenticated user to write to any path, and anyone to read.
+    // Allow anyone to write to any path.
     // This is insecure and is for diagnostic purposes only.
     match /{allPaths=**} {
       allow read;
-      allow write: if request.auth != null;
+      allow write: if true;
     }
   }
 }
