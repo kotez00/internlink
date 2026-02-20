@@ -8,6 +8,9 @@ import { Loader2 } from 'lucide-react';
 import { ApplicationCard } from '@/components/dashboard/application-card';
 import { redirect } from 'next/navigation';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import Link from 'next/link';
 
 type ApplicationStatus = InternshipApplication['status'];
 const TABS: { value: string; label: string; statuses?: ApplicationStatus[] }[] = [
@@ -58,8 +61,24 @@ export default function ApplicationsPage() {
   }
   
   if (userProfile?.role !== 'student') {
-      redirect('/dashboard');
-      return null;
+      return (
+        <Card className="w-full max-w-lg mx-auto mt-8">
+            <CardHeader>
+                <CardTitle>Access Denied</CardTitle>
+                <CardDescription>
+                    This page is for student accounts only. Your current profile does not have the required permissions.
+                </CardDescription>
+            </CardHeader>
+            <CardContent>
+                <p className="text-sm text-muted-foreground mb-4">
+                    If you believe this is an error, please contact support. If you are trying to view your applications, please ensure you are logged in with your student account.
+                </p>
+                <Button asChild>
+                    <Link href="/dashboard">Return to Dashboard</Link>
+                </Button>
+            </CardContent>
+        </Card>
+      );
   }
 
   return (
