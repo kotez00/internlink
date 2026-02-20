@@ -227,7 +227,7 @@ export function StudentProfileForm({ profile, user, firestore, storage }: Studen
                     <FormItem>
                         <div className="flex items-center gap-4">
                             <Avatar className="h-24 w-24">
-                                <AvatarImage src={field.value} alt={`${firstName} ${lastName}`} />
+                                <AvatarImage src={field.value || undefined} alt={`${firstName} ${lastName}`} />
                                 <AvatarFallback className="text-3xl">{getInitials(firstName, lastName)}</AvatarFallback>
                             </Avatar>
                             <div className="w-full space-y-2">
