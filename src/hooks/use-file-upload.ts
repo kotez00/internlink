@@ -10,7 +10,7 @@ interface FileUploadState {
   progress: number;
   downloadURL: string | null;
   error: Error | null;
-  uploadFile: (file: File, path: string) => Promise<string | null>;
+  uploadFile: (file: File, path: string, options?: { acceptedTypes?: string[], typeErrorMsg?: string, maxSize?: number, sizeErrorMsg?: string }) => Promise<string | null>;
 }
 
 export function useFileUpload(user: AuthUser | null, storage: FirebaseStorage | null): FileUploadState {
@@ -21,7 +21,7 @@ export function useFileUpload(user: AuthUser | null, storage: FirebaseStorage | 
   const [downloadURL, setDownloadURL] = useState<string | null>(null);
   const [error, setError] = useState<Error | null>(null);
 
-  const uploadFile = async (file: File, path: string): Promise<string | null> => {
+  const uploadFile = async (file: File, path: string, options?: { acceptedTypes?: string[], typeErrorMsg?: string, maxSize?: number, sizeErrorMsg?: string }): Promise<string | null> => {
     if (!storage || !user) {
       const authError = new Error('User or storage not available.');
       setError(authError);
@@ -29,19 +29,26 @@ export function useFileUpload(user: AuthUser | null, storage: FirebaseStorage | 
       return null;
     }
 
-    // Basic file type validation
-    if (!file.type.startsWith('image/')) {
-        const typeError = new Error('Invalid file type. Please upload an image.');
+    const { 
+        acceptedTypes = ['image/jpeg', 'image/png', 'image/gif'], 
+        typeErrorMsg = 'Please select a valid image file (JPG, PNG, GIF).',
+        maxSize = 5 * 1024 * 1024, // 5MB
+        sizeErrorMsg = 'File size cannot exceed 5MB.'
+    } = options || {};
+
+    // File type validation
+    if (!acceptedTypes.some(type => file.type.startsWith(type))) {
+        const typeError = new Error('Invalid file type.');
         setError(typeError);
-        toast({ variant: 'destructive', title: 'Upload Failed', description: 'Please select an image file (e.g., JPG, PNG, GIF).' });
+        toast({ variant: 'destructive', title: 'Upload Failed', description: typeErrorMsg });
         return null;
     }
 
-    // Basic file size validation (e.g., 5MB)
-    if (file.size > 5 * 1024 * 1024) {
+    // File size validation
+    if (file.size > maxSize) {
         const sizeError = new Error('File is too large.');
         setError(sizeError);
-        toast({ variant: 'destructive', title: 'Upload Failed', description: 'File size cannot exceed 5MB.' });
+        toast({ variant: 'destructive', title: 'Upload Failed', description: `${sizeErrorMsg} Your file is ${(file.size / (1024*1024)).toFixed(2)}MB.` });
         return null;
     }
 

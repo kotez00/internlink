@@ -18,7 +18,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { StudentProfile } from '@/lib/types';
-import { PlusCircle, Trash2, X } from 'lucide-react';
+import { PlusCircle, Trash2, X, UploadCloud, Link as LinkIcon, FileText } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useState, useRef } from 'react';
 import { doc, setDoc, type Firestore } from 'firebase/firestore';
@@ -27,6 +27,7 @@ import { useFileUpload } from '@/hooks/use-file-upload';
 import { Progress } from '@/components/ui/progress';
 import type { User as AuthUser } from 'firebase/auth';
 import type { FirebaseStorage } from 'firebase/storage';
+import Link from 'next/link';
 
 const profileSchema = z.object({
   firstName: z.string().min(1, 'First name is required'),
@@ -73,8 +74,12 @@ interface StudentProfileFormProps {
 export function StudentProfileForm({ profile, user, firestore, storage }: StudentProfileFormProps) {
   const { toast } = useToast();
   const [skillInput, setSkillInput] = useState('');
-  const { uploadFile, isUploading, progress } = useFileUpload(user, storage);
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  
+  const { uploadFile: uploadProfileImage, isUploading: isProfileImageUploading, progress: profileImageProgress } = useFileUpload(user, storage);
+  const { uploadFile: uploadResume, isUploading: isResumeUploading, progress: resumeProgress } = useFileUpload(user, storage);
+
+  const profileImageInputRef = useRef<HTMLInputElement>(null);
+  const resumeFileInputRef = useRef<HTMLInputElement>(null);
   
   const form = useForm<z.infer<typeof profileSchema>>({
     resolver: zodResolver(profileSchema),
@@ -123,24 +128,35 @@ export function StudentProfileForm({ profile, user, firestore, storage }: Studen
     const file = event.target.files?.[0];
     if (!file) return;
 
-    if (!user) {
-      toast({
-        variant: 'destructive',
-        title: 'Authentication Error',
-        description: 'You must be logged in to upload a file.',
-      });
-      return;
-    }
-    
-    const path = `profile-pictures/${user.uid}/${Date.now()}-${file.name}`;
-    const newUrl = await uploadFile(file, path);
+    const path = `profile-pictures/${user!.uid}/${Date.now()}-${file.name}`;
+    const newUrl = await uploadProfileImage(file, path);
 
     if (newUrl) {
       form.setValue('profileImageUrl', newUrl, { shouldValidate: true });
     }
     
-    if (fileInputRef.current) {
-      fileInputRef.current.value = '';
+    if (profileImageInputRef.current) {
+      profileImageInputRef.current.value = '';
+    }
+  };
+  
+  const handleResumeUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    const path = `resumes/${user!.uid}/${Date.now()}-${file.name}`;
+    const newUrl = await uploadResume(file, path, { acceptedTypes: ['application/pdf'], typeErrorMsg: 'Please select a PDF file.' });
+
+    if (newUrl) {
+      form.setValue('resumeUrl', newUrl, { shouldValidate: true });
+       toast({
+          title: "Resume Uploaded",
+          description: "Your new resume has been uploaded. Don't forget to save your changes.",
+      });
+    }
+    
+    if (resumeFileInputRef.current) {
+      resumeFileInputRef.current.value = '';
     }
   };
 
@@ -216,21 +232,21 @@ export function StudentProfileForm({ profile, user, firestore, storage }: Studen
                             </Avatar>
                             <div className="w-full space-y-2">
                                 <FormLabel>Profile Picture</FormLabel>
-                                <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()} disabled={isUploading}>
-                                    Upload Image
+                                <Button type="button" variant="outline" onClick={() => profileImageInputRef.current?.click()} disabled={isProfileImageUploading}>
+                                    {isProfileImageUploading ? 'Uploading...' : 'Upload Image'}
                                 </Button>
                                 <Input
                                     type="file"
                                     accept="image/*"
-                                    ref={fileInputRef}
+                                    ref={profileImageInputRef}
                                     className="hidden"
                                     onChange={handleProfileImageUpload}
-                                    disabled={isUploading}
+                                    disabled={isProfileImageUploading}
                                 />
                                 <FormControl>
                                     <Input placeholder="Or paste a public URL to your picture" {...field} />
                                 </FormControl>
-                                {isUploading && <Progress value={progress} className="w-full" />}
+                                {isProfileImageUploading && <Progress value={profileImageProgress} className="w-full" />}
                             </div>
                         </div>
                         <FormDescription>
@@ -256,11 +272,47 @@ export function StudentProfileForm({ profile, user, firestore, storage }: Studen
                       <FormItem><FormLabel>Contact Number</FormLabel><FormControl><Input placeholder="+254 712 345 678" {...field} /></FormControl><FormMessage /></FormItem>
                   )} />
               </div>
+              <FormField
+                control={form.control}
+                name="resumeUrl"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Resume/CV</FormLabel>
+                    <div className="space-y-2">
+                        <div className="flex gap-2">
+                            <Button type="button" variant="outline" onClick={() => resumeFileInputRef.current?.click()} disabled={isResumeUploading}>
+                                <UploadCloud className="mr-2 h-4 w-4"/>
+                                {isResumeUploading ? 'Uploading...' : 'Upload PDF'}
+                            </Button>
+                            {field.value && 
+                              <Button asChild variant="secondary">
+                                  <Link href={field.value} target="_blank" rel="noopener noreferrer">
+                                    <FileText className="mr-2 h-4 w-4"/>
+                                    View CV
+                                  </Link>
+                              </Button>
+                            }
+                        </div>
+                        {isResumeUploading && <Progress value={resumeProgress} />}
+                        <FormControl>
+                          <Input placeholder="Or paste public URL" {...field} value={field.value || ''} />
+                        </FormControl>
+                        <Input
+                            type="file"
+                            accept="application/pdf"
+                            ref={resumeFileInputRef}
+                            className="hidden"
+                            onChange={handleResumeUpload}
+                            disabled={isResumeUploading}
+                        />
+                    </div>
+                    <FormDescription>Upload a PDF or paste a link to your resume.</FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
               <FormField control={form.control} name="portfolioUrl" render={({ field }) => (
                   <FormItem><FormLabel>Portfolio URL</FormLabel><FormControl><Input placeholder="https://your-portfolio.com" {...field} /></FormControl><FormMessage /></FormItem>
-              )} />
-              <FormField control={form.control} name="resumeUrl" render={({ field }) => (
-                  <FormItem><FormLabel>Resume URL</FormLabel><FormControl><Input placeholder="https://link-to-your-resume.pdf" {...field} /></FormControl><FormMessage /></FormItem>
               )} />
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <FormField control={form.control} name="linkedinProfileUrl" render={({ field }) => (
