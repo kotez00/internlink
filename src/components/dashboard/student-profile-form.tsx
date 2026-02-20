@@ -20,7 +20,7 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/
 import { StudentProfile } from '@/lib/types';
 import { PlusCircle, Trash2, X, UploadCloud, FileText, BrainCircuit, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { useState, useRef } from 'react';
+import React, { useState, useRef, useImperativeHandle, forwardRef, useEffect } from 'react';
 import { doc, setDoc, type Firestore } from 'firebase/firestore';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { useFileUpload } from '@/hooks/use-file-upload';
@@ -65,14 +65,19 @@ const profileSchema = z.object({
   })),
 });
 
+export type StudentProfileFormHandle = {
+  submit: () => void;
+};
+
 interface StudentProfileFormProps {
   profile: StudentProfile;
   user: AuthUser | null;
   firestore: Firestore | null;
   storage: FirebaseStorage | null;
+  onSubmittingChange: (isSubmitting: boolean) => void;
 }
 
-export function StudentProfileForm({ profile, user, firestore, storage }: StudentProfileFormProps) {
+export const StudentProfileForm = forwardRef<StudentProfileFormHandle, StudentProfileFormProps>(({ profile, user, firestore, storage, onSubmittingChange }, ref) => {
   const { toast } = useToast();
   const [skillInput, setSkillInput] = useState('');
   const [isParsing, setIsParsing] = useState(false);
@@ -103,6 +108,18 @@ export function StudentProfileForm({ profile, user, firestore, storage }: Studen
       experience: profile.experience || [],
     },
   });
+
+  const { formState: { isSubmitting } } = form;
+
+  useEffect(() => {
+    onSubmittingChange(isSubmitting);
+  }, [isSubmitting, onSubmittingChange]);
+
+  useImperativeHandle(ref, () => ({
+    submit: () => {
+      form.handleSubmit(onSubmit)();
+    },
+  }));
 
   const { fields: educationFields, append: appendEducation, remove: removeEducation } = useFieldArray({
     control: form.control, name: "education",
@@ -555,11 +572,8 @@ export function StudentProfileForm({ profile, user, firestore, storage }: Studen
             </Button>
           </CardContent>
         </Card>
-        
-        <Button type="submit" disabled={form.formState.isSubmitting}>
-            {form.formState.isSubmitting ? 'Saving...' : 'Save Changes'}
-        </Button>
       </form>
     </Form>
   );
-}
+});
+StudentProfileForm.displayName = 'StudentProfileForm';

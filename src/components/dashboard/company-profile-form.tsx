@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useImperativeHandle, forwardRef, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
@@ -42,14 +42,19 @@ const profileSchema = z.object({
   foundedDate: z.string().optional(),
 });
 
+export type CompanyProfileFormHandle = {
+  submit: () => void;
+};
+
 interface CompanyProfileFormProps {
   profile: CompanyProfile;
   user: AuthUser | null;
   firestore: Firestore | null;
   storage: FirebaseStorage | null;
+  onSubmittingChange: (isSubmitting: boolean) => void;
 }
 
-export function CompanyProfileForm({ profile, user, firestore, storage }: CompanyProfileFormProps) {
+export const CompanyProfileForm = forwardRef<CompanyProfileFormHandle, CompanyProfileFormProps>(({ profile, user, firestore, storage, onSubmittingChange }, ref) => {
   const { toast } = useToast();
   const { uploadFile, isUploading, progress } = useFileUpload(user, storage);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
@@ -71,6 +76,18 @@ export function CompanyProfileForm({ profile, user, firestore, storage }: Compan
       foundedDate: profile.foundedDate || '',
     },
   });
+
+  const { formState: { isSubmitting } } = form;
+
+  useEffect(() => {
+    onSubmittingChange(isSubmitting);
+  }, [isSubmitting, onSubmittingChange]);
+  
+  useImperativeHandle(ref, () => ({
+    submit: () => {
+      form.handleSubmit(onSubmit)();
+    }
+  }));
 
   const handleLogoUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -342,11 +359,8 @@ export function CompanyProfileForm({ profile, user, firestore, storage }: Compan
                 />
             </CardContent>
         </Card>
-        
-        <Button type="submit" disabled={form.formState.isSubmitting}>
-          {form.formState.isSubmitting ? 'Saving...' : 'Save Changes'}
-        </Button>
       </form>
     </Form>
   );
-}
+});
+CompanyProfileForm.displayName = 'CompanyProfileForm';
