@@ -31,8 +31,8 @@ const ParseCvPdfInputSchema = z.object({
 export type ParseCvPdfInput = z.infer<typeof ParseCvPdfInputSchema>;
 
 const ParseCvPdfOutputSchema = z.object({
-    firstName: z.string().optional().describe("The first name of the student."),
-    lastName: z.string().optional().describe("The last name of the student."),
+    firstName: z.string().optional().describe("The student's first name."),
+    lastName: z.string().optional().describe("The student's last name."),
     headline: z.string().optional().describe("A professional headline for the student."),
     summary: z.string().optional().describe("A professional summary or 'About Me' section."),
     skills: z.array(z.string()).optional().describe("A list of skills extracted from the CV."),
@@ -57,22 +57,24 @@ const prompt = ai.definePrompt({
   name: 'parseCvPdfPrompt',
   input: { schema: ParseCvPdfInputSchema },
   output: { schema: ParseCvPdfOutputSchema },
-  prompt: `You are an expert HR data extraction agent. Your task is to analyze the provided CV/resume PDF and extract the relevant information into a structured JSON format. Be precise and thorough. If a field is not present, omit it.
+  prompt: `You are an expert HR data extraction agent. Your task is to analyze the provided CV/resume PDF and extract the relevant information into a structured JSON format.
 
 Analyze the following document:
 {{media url=pdfDataUri}}
 
 Extract the following details:
-- firstName: The student's first name.
-- lastName: The student's last name.
-- headline: A short professional headline.
-- summary: A professional summary or 'About Me' section.
-- skills: An array of technical and soft skills.
-- education: An array of educational experiences, each with institutionName, degree, fieldOfStudy, startDate, and endDate. Format dates as YYYY-MM-DD. Infer the year if not specified.
-- experience: An array of work/project experiences, each with title, companyName, location, startDate, endDate, and a description. Format dates as YYYY-MM-DD.
-- contact details: Extract location, contactNumber, portfolioUrl, linkedinProfileUrl, and githubProfileUrl if available. Ensure all URLs are complete, including the 'https://' prefix.
+- Personal Details: Extract firstName, lastName, headline, and summary.
+- Skills: Extract a list of technical and soft skills.
+- Education: Extract an array of educational experiences. For each, include institutionName, degree, fieldOfStudy, startDate, and endDate.
+- Experience: Extract an array of work/project experiences. For each, include title, companyName, location, startDate, endDate, and description.
+- Contact Details: Extract location, contactNumber, portfolioUrl, linkedinProfileUrl, and githubProfileUrl if available.
 
-Return only the structured JSON output. Do not add any fields that are not present in the document.`,
+**CRITICAL RULES:**
+1.  **Omit Empty Fields:** If a field or value (like 'summary' or 'endDate') is not found in the document, you MUST omit the key entirely from the JSON output. Do NOT include keys with empty strings, null, or undefined values.
+2.  **Date Formatting:** Format all dates as YYYY-MM-DD. If a full date is not available, use the first day of the month (e.g., YYYY-MM-01). If a date is ambiguous or missing, omit the date field.
+3.  **URL Formatting:** For all URLs (portfolio, LinkedIn, GitHub), ensure they are complete and start with 'https://'. If the protocol is missing, add it.
+
+Return only the structured JSON output.`,
 });
 
 const parseCvPdfFlow = ai.defineFlow(

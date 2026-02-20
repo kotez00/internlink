@@ -17,7 +17,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
-import { StudentProfile } from '@/lib/types';
+import { StudentProfile, type Education, type Experience } from '@/lib/types';
 import { PlusCircle, Trash2, X, UploadCloud, FileText, BrainCircuit, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import React, { useState, useRef, useImperativeHandle, forwardRef, useEffect } from 'react';
@@ -205,25 +205,52 @@ export const StudentProfileForm = forwardRef<StudentProfileFormHandle, StudentPr
       if (parsedData && newResumeUrl) {
           const currentValues = form.getValues();
 
-          const fixUrl = (url?: string): string | undefined => {
-            if (!url || url.trim() === '') return undefined;
-            if (url.startsWith('http://') || url.startsWith('https://')) return url;
-            return `https://${url}`;
-          }
-          
-          const mergedValues: Partial<StudentProfile> = {
-              ...currentValues,
-              ...parsedData,
-              portfolioUrl: fixUrl(parsedData.portfolioUrl),
-              linkedinProfileUrl: fixUrl(parsedData.linkedinProfileUrl),
-              githubProfileUrl: fixUrl(parsedData.githubProfileUrl),
-              skills: [...new Set([...(currentValues.skills || []), ...(parsedData.skills || [])])],
-              education: parsedData.education && parsedData.education.length > 0 ? parsedData.education : currentValues.education,
-              experience: parsedData.experience && parsedData.experience.length > 0 ? parsedData.experience : currentValues.experience,
-              resumeUrl: newResumeUrl,
+           // 1. Merge top-level string fields, preferring new data only if it exists
+          const newTopLevelValues = {
+              firstName: parsedData.firstName || currentValues.firstName,
+              lastName: parsedData.lastName || currentValues.lastName,
+              headline: parsedData.headline || currentValues.headline,
+              summary: parsedData.summary || currentValues.summary,
+              location: parsedData.location || currentValues.location,
+              contactNumber: parsedData.contactNumber || currentValues.contactNumber,
+              portfolioUrl: parsedData.portfolioUrl || currentValues.portfolioUrl,
+              linkedinProfileUrl: parsedData.linkedinProfileUrl || currentValues.linkedinProfileUrl,
+              githubProfileUrl: parsedData.githubProfileUrl || currentValues.githubProfileUrl,
           };
+
+          // 2. Merge skills (Set union is correct)
+          const mergedSkills = [...new Set([...(currentValues.skills || []), ...(parsedData.skills || [])])];
+
+          // 3. Merge Education & Experience (using a Map to dedupe)
+          const mergeSubArray = <T,>(existing: T[] = [], incoming: T[] = [], keyFn: (item: T) => string): T[] => {
+              const itemMap = new Map<string, T>();
+              existing.forEach(item => itemMap.set(keyFn(item), item));
+              (incoming || []).forEach(item => itemMap.set(keyFn(item), item)); // New items overwrite old
+              return Array.from(itemMap.values());
+          };
+
+          const mergedEducation = mergeSubArray(
+              currentValues.education,
+              parsedData.education,
+              (e) => `${(e as Education).institutionName?.toLowerCase().trim()}-${(e as Education).degree?.toLowerCase().trim()}`
+          );
+
+          const mergedExperience = mergeSubArray(
+              currentValues.experience,
+              parsedData.experience,
+              (e) => `${(e as Experience).title?.toLowerCase().trim()}-${(e as Experience).companyName?.toLowerCase().trim()}`
+          );
           
-          form.reset(mergedValues);
+          // Construct the final object for reset
+          form.reset({
+              ...currentValues, // Start with current values as a base
+              ...newTopLevelValues,
+              skills: mergedSkills,
+              education: mergedEducation,
+              experience: mergedExperience,
+              resumeUrl: newResumeUrl, // Always update the resume URL
+              profileImageUrl: currentValues.profileImageUrl, // Explicitly carry over the image URL
+          });
 
           toast({
               title: "Profile Autofilled",
