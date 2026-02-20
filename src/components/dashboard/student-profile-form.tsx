@@ -15,10 +15,10 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { StudentProfile } from '@/lib/types';
-import { PlusCircle, Trash2, X, UploadCloud, Link as LinkIcon, FileText } from 'lucide-react';
+import { PlusCircle, Trash2, X, UploadCloud, FileText, BrainCircuit, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useState, useRef } from 'react';
 import { doc, setDoc, type Firestore } from 'firebase/firestore';
@@ -28,6 +28,7 @@ import { Progress } from '@/components/ui/progress';
 import type { User as AuthUser } from 'firebase/auth';
 import type { FirebaseStorage } from 'firebase/storage';
 import Link from 'next/link';
+import { parseCvPdf, ParseCvPdfOutput } from '@/ai/flows/parse-cv-pdf-flow';
 
 const profileSchema = z.object({
   firstName: z.string().min(1, 'First name is required'),
@@ -74,12 +75,14 @@ interface StudentProfileFormProps {
 export function StudentProfileForm({ profile, user, firestore, storage }: StudentProfileFormProps) {
   const { toast } = useToast();
   const [skillInput, setSkillInput] = useState('');
+  const [isParsing, setIsParsing] = useState(false);
   
   const { uploadFile: uploadProfileImage, isUploading: isProfileImageUploading, progress: profileImageProgress } = useFileUpload(user, storage);
   const { uploadFile: uploadResume, isUploading: isResumeUploading, progress: resumeProgress } = useFileUpload(user, storage);
 
   const profileImageInputRef = useRef<HTMLInputElement>(null);
   const resumeFileInputRef = useRef<HTMLInputElement>(null);
+  const autofillFileInputRef = useRef<HTMLInputElement>(null);
   
   const form = useForm<z.infer<typeof profileSchema>>({
     resolver: zodResolver(profileSchema),
@@ -160,6 +163,65 @@ export function StudentProfileForm({ profile, user, firestore, storage }: Studen
     }
   };
 
+  const handleAutofillFromCv = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    setIsParsing(true);
+
+    try {
+      const dataUriPromise = new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.readAsDataURL(file);
+        reader.onload = () => resolve(reader.result as string);
+        reader.onerror = error => reject(error);
+      });
+
+      const pdfDataUri = await dataUriPromise;
+      const path = `resumes/${user!.uid}/${Date.now()}-${file.name}`;
+      
+      const [parsedData, newResumeUrl] = await Promise.all([
+        parseCvPdf({ pdfDataUri }),
+        uploadResume(file, path, { acceptedTypes: ['application/pdf'], typeErrorMsg: 'Please select a PDF file.' })
+      ]);
+
+      if (parsedData && newResumeUrl) {
+          const currentValues = form.getValues();
+          const mergedValues: Partial<StudentProfile> = {
+              ...currentValues,
+              ...parsedData,
+              // Make sure to merge arrays like skills, education, experience
+              skills: [...new Set([...(currentValues.skills || []), ...(parsedData.skills || [])])],
+              education: parsedData.education || currentValues.education,
+              experience: parsedData.experience || currentValues.experience,
+              resumeUrl: newResumeUrl,
+          };
+          form.reset(mergedValues);
+
+          toast({
+              title: "Profile Autofilled",
+              description: "Your profile has been updated with information from your CV. Please review and save.",
+          });
+      } else {
+        throw new Error("Failed to parse or upload the CV.");
+      }
+
+    } catch (e) {
+        console.error("Autofill error:", e);
+        toast({
+            variant: "destructive",
+            title: "Autofill Failed",
+            description: e instanceof Error ? e.message : "An unexpected error occurred while analyzing your CV.",
+        });
+    } finally {
+        setIsParsing(false);
+        if (autofillFileInputRef.current) {
+          autofillFileInputRef.current.value = '';
+        }
+    }
+  };
+
+
   async function onSubmit(values: z.infer<typeof profileSchema>) {
     if (!user || !firestore) {
         toast({
@@ -195,6 +257,52 @@ export function StudentProfileForm({ profile, user, firestore, storage }: Studen
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+        
+        <Card>
+            <CardHeader>
+                <CardTitle className="font-headline">Autofill with AI</CardTitle>
+                <CardDescription>
+                    Upload your CV/resume (PDF) and let AI fill out your profile automatically.
+                </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="flex flex-col gap-4 sm:flex-row">
+                  <Input
+                      type="file"
+                      accept="application/pdf"
+                      ref={autofillFileInputRef}
+                      className="hidden"
+                      onChange={handleAutofillFromCv}
+                      disabled={isParsing}
+                  />
+                  <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => autofillFileInputRef.current?.click()}
+                      disabled={isParsing}
+                      className="w-full sm:w-auto"
+                  >
+                      {isParsing ? (
+                          <>
+                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                            Analyzing...
+                          </>
+                      ) : (
+                          <>
+                            <BrainCircuit className="mr-2 h-4 w-4" />
+                            Autofill from CV
+                          </>
+                      )}
+                  </Button>
+                  {isParsing && (
+                      <div className="flex items-center text-sm text-muted-foreground">
+                          <span>Analyzing your document... This may take a moment.</span>
+                      </div>
+                  )}
+              </div>
+            </CardContent>
+        </Card>
+
         <Card>
           <CardHeader>
             <CardTitle className="font-headline">Personal Information</CardTitle>
@@ -351,7 +459,7 @@ export function StudentProfileForm({ profile, user, firestore, storage }: Studen
                           <FormItem><FormLabel>Start Date</FormLabel><FormControl><Input type="date" {...field} /></FormControl><FormMessage /></FormItem>
                         )} />
                         <FormField control={form.control} name={`education.${index}.endDate`} render={({ field }) => (
-                          <FormItem><FormLabel>End Date (Optional)</FormLabel><FormControl><Input type="date" {...field} /></FormControl><FormMessage /></FormItem>
+                          <FormItem><FormLabel>End Date (Optional)</FormLabel><FormControl><Input type="date" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>
                         )} />
                     </div>
                      <FormField control={form.control} name={`education.${index}.description`} render={({ field }) => (
@@ -419,7 +527,7 @@ export function StudentProfileForm({ profile, user, firestore, storage }: Studen
                           <FormItem><FormLabel>Start Date</FormLabel><FormControl><Input type="date" {...field} /></FormControl><FormMessage /></FormItem>
                       )} />
                       <FormField control={form.control} name={`experience.${index}.endDate`} render={({ field }) => (
-                          <FormItem><FormLabel>End Date (Optional)</FormLabel><FormControl><Input type="date" {...field} /></FormControl><FormMessage /></FormItem>
+                          <FormItem><FormLabel>End Date (Optional)</FormLabel><FormControl><Input type="date" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>
                       )} />
                     </div>
                     <FormField control={form.control} name={`experience.${index}.description`} render={({ field }) => (
