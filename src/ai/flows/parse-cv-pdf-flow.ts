@@ -30,7 +30,7 @@ const ExperienceSchema = z.object({
 });
 
 
-export const ParseCvPdfInputSchema = z.object({
+const ParseCvPdfInputSchema = z.object({
   pdfDataUri: z
     .string()
     .describe(
@@ -39,7 +39,7 @@ export const ParseCvPdfInputSchema = z.object({
 });
 export type ParseCvPdfInput = z.infer<typeof ParseCvPdfInputSchema>;
 
-export const ParseCvPdfOutputSchema = z.object({
+const ParseCvPdfOutputSchema = z.object({
     firstName: z.string().optional().describe("The first name of the student."),
     lastName: z.string().optional().describe("The last name of the student."),
     headline: z.string().optional().describe("A professional headline for the student."),
