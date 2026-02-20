@@ -7,6 +7,9 @@ import { Loader2 } from 'lucide-react';
 import { ApplicantsTable } from '@/components/dashboard/company/applicants-table';
 import { redirect } from 'next/navigation';
 import { useMemo } from 'react';
+import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import Link from 'next/link';
 
 export default function AllApplicantsPage() {
   const { user, userProfile, isUserLoading, isProfileLoading } = useUser();
@@ -33,9 +36,25 @@ export default function AllApplicantsPage() {
       return null;
   }
   
-  if (userProfile?.role !== 'company') {
-      redirect('/dashboard');
-      return null;
+  if (!userProfile || userProfile.role !== 'company') {
+      return (
+        <Card className="w-full max-w-lg mx-auto mt-8">
+            <CardHeader>
+                <CardTitle>Access Denied</CardTitle>
+                <CardDescription>
+                    This page is for company accounts only. Your current profile does not have the required permissions.
+                </CardDescription>
+            </CardHeader>
+            <CardContent>
+                <p className="text-sm text-muted-foreground mb-4">
+                    If you believe this is an error, please contact support. If you are trying to manage company postings, please ensure you are logged in with your company account.
+                </p>
+                <Button asChild>
+                    <Link href="/dashboard">Return to Dashboard</Link>
+                </Button>
+            </CardContent>
+        </Card>
+      );
   }
 
   return (

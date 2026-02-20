@@ -3,15 +3,16 @@ import { useUser, useCollection, useFirestore, useDoc } from "@/firebase";
 import { redirect, useParams } from "next/navigation";
 import { collection, query, where, doc } from 'firebase/firestore';
 import { InternshipPosting, InternshipApplication } from '@/lib/types';
-import { Loader2, AlertTriangle } from 'lucide-react';
+import { Loader2, AlertTriangle, Building } from 'lucide-react';
 import { ApplicantsTable } from "@/components/dashboard/company/applicants-table";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import Link from 'next/link';
 import { useMemo } from "react";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 export default function ApplicantsPage() {
-    const { user, isUserLoading } = useUser();
+    const { user, userProfile, isUserLoading, isProfileLoading } = useUser();
     const firestore = useFirestore();
     const params = useParams();
     const internshipId = params.id as string;
@@ -30,7 +31,7 @@ export default function ApplicantsPage() {
 
     const { data: applications, isLoading: areApplicationsLoading } = useCollection<InternshipApplication>(applicationsQuery);
 
-    const isLoading = isUserLoading || isInternshipLoading || areApplicationsLoading;
+    const isLoading = isUserLoading || isProfileLoading || isInternshipLoading || areApplicationsLoading;
 
     if (isLoading) {
         return <div className="flex h-full items-center justify-center"><Loader2 className="h-8 w-8 animate-spin" /></div>;
@@ -39,6 +40,24 @@ export default function ApplicantsPage() {
     if (!user) {
         redirect("/login");
         return null;
+    }
+    
+    if (!userProfile || userProfile.role !== 'company') {
+         return (
+            <Card className="w-full max-w-lg mx-auto mt-8">
+                <CardHeader>
+                    <CardTitle>Access Denied</CardTitle>
+                    <CardDescription>
+                        This page is for company accounts only. Your current profile does not have the required permissions.
+                    </CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <Button asChild>
+                        <Link href="/dashboard">Return to Dashboard</Link>
+                    </Button>
+                </CardContent>
+            </Card>
+        );
     }
 
     if (!internship) {
@@ -64,8 +83,21 @@ export default function ApplicantsPage() {
     }
     
     if (internship.companyProfileId !== user.uid) {
-        redirect("/dashboard/internships");
-        return null;
+        return (
+             <Card className="w-full max-w-lg mx-auto mt-8">
+                <CardHeader>
+                    <CardTitle>Permission Denied</CardTitle>
+                    <CardDescription>
+                        You do not have permission to view applicants for this internship posting as you are not the owner.
+                    </CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <Button asChild>
+                        <Link href="/dashboard/internships">Return to Internships</Link>
+                    </Button>
+                </CardContent>
+            </Card>
+        );
     }
     
     return (
