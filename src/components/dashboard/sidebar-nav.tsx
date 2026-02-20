@@ -10,29 +10,30 @@ import {
   Building,
   Shield,
   PanelLeft,
-  PlusCircle,
   Users,
   MessageSquare,
+  LogOut,
 } from 'lucide-react';
 import { User } from '@/lib/types';
-import { UserNav } from '../layout/user-nav';
 import { Logo } from '../logo';
 import { cn } from '@/lib/utils';
-import { Sheet, SheetTrigger, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '@/components/ui/sheet';
+import { Sheet, SheetTrigger, SheetContent } from '@/components/ui/sheet';
 import { Button } from '../ui/button';
+import { Avatar, AvatarImage, AvatarFallback } from '../ui/avatar';
+import { useAuth } from '@/firebase';
+import { signOut as firebaseSignOut } from 'firebase/auth';
+import { useToast } from '@/hooks/use-toast';
+import { useRouter } from 'next/navigation';
+import { Separator } from '../ui/separator';
 
-interface SidebarNavProps {
-  user: User;
-}
-
-const studentNav = [
+const studentNavItems = [
   { name: 'Dashboard', href: '/dashboard', icon: Home },
   { name: 'Internships', href: '/dashboard/internships', icon: Briefcase },
   { name: 'Applications', href: '/dashboard/applications', icon: FileText },
   { name: 'Profile', href: '/dashboard/profile', icon: UserIcon },
 ];
 
-const companyNav = [
+const companyNavItems = [
   { name: 'Dashboard', href: '/dashboard', icon: Home },
   { name: 'Internships', href: '/dashboard/internships', icon: Briefcase },
   { name: 'Applicants', href: '/dashboard/applicants', icon: Users },
@@ -40,85 +41,101 @@ const companyNav = [
   { name: 'Company Profile', href: '/dashboard/profile', icon: Building },
 ];
 
-const adminNav = [
+const adminNavItems = [
   { name: 'Dashboard', href: '/dashboard', icon: Home },
   { name: 'Admin Panel', href: '/dashboard/admin', icon: Shield },
+  { name: 'Profile', href: '/dashboard/profile', icon: UserIcon },
 ];
 
-export function SidebarNav({ user }: SidebarNavProps) {
+export function SidebarNav({ user }: { user: User }) {
   const pathname = usePathname();
-  let navItems = studentNav;
+  const auth = useAuth();
+  const router = useRouter();
+  const { toast } = useToast();
+
+  const handleSignOut = async () => {
+    try {
+      await firebaseSignOut(auth);
+      toast({ title: 'Signed Out', description: 'You have been successfully signed out.' });
+      router.push('/login');
+    } catch (error) {
+      toast({ variant: 'destructive', title: 'Sign Out Failed', description: 'Could not sign out. Please try again.' });
+    }
+  };
+
+  const getInitials = (name: string) => name?.split(' ').map(n => n[0]).join('').toUpperCase() || '';
+
+  let navItems = studentNavItems;
   if (user.role === 'company') {
-    navItems = companyNav;
+    navItems = companyNavItems;
   } else if (user.role === 'admin') {
-    navItems = adminNav;
+    navItems = adminNavItems;
   }
-  
-  const navLinks = (
-    <nav className="grid items-start px-2 text-sm font-medium lg:px-4">
-      {navItems.map((item) => (
-        <Link
-          key={item.name}
-          href={item.href}
-          className={cn(
-            'flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-all hover:text-primary',
-            pathname === item.href && 'bg-muted text-primary'
-          )}
-        >
-          <item.icon className="h-4 w-4" />
-          {item.name}
-        </Link>
-      ))}
-    </nav>
+
+  const sidebarContent = (
+    <div className="flex h-full flex-col">
+      <div className="flex h-14 items-center border-b px-4 lg:h-[60px] lg:px-6">
+        <Logo />
+      </div>
+      <div className="flex-1 overflow-auto">
+        <div className="p-4 space-y-3 border-b">
+          <div className="flex items-center gap-3">
+            <Avatar className="h-9 w-9">
+              <AvatarImage src={user.avatarUrl} alt={user.name} />
+              <AvatarFallback>{getInitials(user.name)}</AvatarFallback>
+            </Avatar>
+            <div>
+              <p className="text-sm font-medium leading-none">{user.name}</p>
+              <p className="text-xs leading-none text-muted-foreground">{user.email}</p>
+            </div>
+          </div>
+        </div>
+        <nav className="grid items-start px-2 py-4 text-sm font-medium lg:px-4 gap-1">
+          {navItems.map((item) => (
+            <Link
+              key={item.name}
+              href={item.href}
+              className={cn(
+                'flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-all hover:text-primary',
+                pathname === item.href && 'bg-muted text-primary'
+              )}
+            >
+              <item.icon className="h-4 w-4" />
+              {item.name}
+            </Link>
+          ))}
+        </nav>
+      </div>
+      <div className="mt-auto p-4 border-t">
+        <Button variant="ghost" size="sm" className="w-full justify-start" onClick={handleSignOut}>
+          <LogOut className="mr-2 h-4 w-4" />
+          Log Out
+        </Button>
+      </div>
+    </div>
   );
 
   return (
     <>
       <div className="hidden border-r bg-muted/40 md:block">
-        <div className="flex h-full max-h-screen flex-col gap-2">
-          <div className="flex h-14 items-center border-b px-4 lg:h-[60px] lg:px-6">
-            <Logo />
-          </div>
-          <div className="flex-1 overflow-auto py-2">
-            {navLinks}
-          </div>
-          <div className="mt-auto p-4">
-            <UserNav user={user} />
-          </div>
-        </div>
+        {sidebarContent}
       </div>
       <header className="flex h-14 items-center gap-4 border-b bg-muted/40 px-4 lg:h-[60px] lg:px-6 md:hidden">
-          <Sheet>
-            <SheetTrigger asChild>
-              <Button
-                variant="outline"
-                size="icon"
-                className="shrink-0"
-              >
-                <PanelLeft className="h-5 w-5" />
-                <span className="sr-only">Toggle navigation menu</span>
-              </Button>
-            </SheetTrigger>
-            <SheetContent side="left" className="flex flex-col p-0">
-              <SheetHeader className="sr-only">
-                <SheetTitle>Navigation Menu</SheetTitle>
-                <SheetDescription>Use the links to navigate the dashboard.</SheetDescription>
-              </SheetHeader>
-              <div className="flex h-14 items-center border-b px-4 lg:h-[60px] lg:px-6">
-                 <Logo />
-              </div>
-               <div className="flex-1 overflow-auto py-2">
-                {navLinks}
-               </div>
-               <div className="mt-auto p-4">
-                <UserNav user={user} />
-              </div>
-            </SheetContent>
-          </Sheet>
-          <div className='flex-1'>
-            <h1 className="font-semibold text-lg">{navItems.find((item) => item.href === pathname)?.name}</h1>
-          </div>
-        </header>
+        <Sheet>
+          <SheetTrigger asChild>
+            <Button variant="outline" size="icon" className="shrink-0">
+              <PanelLeft className="h-5 w-5" />
+              <span className="sr-only">Toggle navigation menu</span>
+            </Button>
+          </SheetTrigger>
+          <SheetContent side="left" className="flex flex-col p-0">
+            {sidebarContent}
+          </SheetContent>
+        </Sheet>
+        <div className='flex-1'>
+          <h1 className="font-semibold text-lg">{navItems.find((item) => item.href === pathname)?.name}</h1>
+        </div>
+      </header>
     </>
   );
 }
