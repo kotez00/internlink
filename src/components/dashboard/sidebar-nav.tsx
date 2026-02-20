@@ -17,14 +17,13 @@ import {
 import { User } from '@/lib/types';
 import { Logo } from '../logo';
 import { cn } from '@/lib/utils';
-import { Sheet, SheetTrigger, SheetContent } from '@/components/ui/sheet';
+import { Sheet, SheetTrigger, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '@/components/ui/sheet';
 import { Button } from '../ui/button';
 import { Avatar, AvatarImage, AvatarFallback } from '../ui/avatar';
 import { useAuth } from '@/firebase';
 import { signOut as firebaseSignOut } from 'firebase/auth';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
-import { Separator } from '../ui/separator';
 
 const studentNavItems = [
   { name: 'Dashboard', href: '/dashboard', icon: Home },
@@ -129,6 +128,12 @@ export function SidebarNav({ user }: { user: User }) {
             </Button>
           </SheetTrigger>
           <SheetContent side="left" className="flex flex-col p-0">
+            <SheetHeader className="sr-only">
+              <SheetTitle>Main Menu</SheetTitle>
+              <SheetDescription>
+                Contains navigation links for dashboard, profile, and other sections.
+              </SheetDescription>
+            </SheetHeader>
             {sidebarContent}
           </SheetContent>
         </Sheet>
