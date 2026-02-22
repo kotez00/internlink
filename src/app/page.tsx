@@ -1,12 +1,33 @@
+'use client';
+
 import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowRight, Briefcase, Building, GraduationCap } from 'lucide-react';
+import { ArrowRight, Briefcase, Building, GraduationCap, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Header } from '@/components/layout/header';
 import { placeholderImages } from '@/lib/placeholder-images';
+import { useUser } from '@/firebase';
+import { redirect } from 'next/navigation';
+import { useEffect } from 'react';
 
 export default function Home() {
+  const { user, isUserLoading } = useUser();
+
+  useEffect(() => {
+    if (!isUserLoading && user) {
+      redirect('/dashboard');
+    }
+  }, [user, isUserLoading]);
+
+  if (isUserLoading || user) {
+    return (
+      <div className="flex h-screen w-full items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin" />
+      </div>
+    );
+  }
+
   const heroImage = placeholderImages.find((img) => img.id === 'hero-students');
 
   return (
