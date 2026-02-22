@@ -234,6 +234,27 @@
           "type": "string",
           "description": "URL to the company's logo image.",
           "format": "uri"
+        },
+        "companySize": {
+          "type": "string",
+          "description": "The approximate size of the company (e.g., '1-10 employees')."
+        },
+        "contactPhone": {
+          "type": "string",
+          "description": "A general public contact phone number for the company."
+        },
+        "foundedDate": {
+          "type": "string",
+          "description": "The date the company was founded.",
+          "format": "date"
+        },
+        "missionStatement": {
+          "type": "string",
+          "description": "The company's mission statement."
+        },
+        "cultureDescription": {
+          "type": "string",
+          "description": "A description of the company culture and work environment."
         }
       },
       "required": [

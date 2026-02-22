@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useImperativeHandle, forwardRef, useEffect } from 'react';
+import React, { useImperativeHandle, forwardRef, useEffect, useState, useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
@@ -26,6 +26,8 @@ import { Progress } from '@/components/ui/progress';
 import type { User as AuthUser } from 'firebase/auth';
 import type { FirebaseStorage } from 'firebase/storage';
 import Image from 'next/image';
+import { BrainCircuit, Loader2 } from 'lucide-react';
+import { parseCompanyProfile } from '@/ai/flows/parse-company-profile-flow';
 
 const profileSchema = z.object({
   companyName: z.string().min(1, "Company name is required"),
@@ -58,6 +60,8 @@ export const CompanyProfileForm = forwardRef<CompanyProfileFormHandle, CompanyPr
   const { toast } = useToast();
   const { uploadFile, isUploading, progress } = useFileUpload(user, storage);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
+  const [isParsing, setIsParsing] = useState(false);
+  const autofillFileInputRef = useRef<HTMLInputElement>(null);
   
   const form = useForm<z.infer<typeof profileSchema>>({
     resolver: zodResolver(profileSchema),
@@ -88,6 +92,78 @@ export const CompanyProfileForm = forwardRef<CompanyProfileFormHandle, CompanyPr
       form.handleSubmit(onSubmit)();
     }
   }));
+
+  const handleAutofillFromCompanyProfile = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file || !user) return;
+
+    setIsParsing(true);
+
+    try {
+      const pdfDataUri = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.readAsDataURL(file);
+        reader.onload = () => resolve(reader.result as string);
+        reader.onerror = (error) => reject(error);
+      });
+
+      const parsedData = await parseCompanyProfile({ pdfDataUri });
+
+      if (parsedData && Object.keys(parsedData).length > 0) {
+        const currentValues = form.getValues();
+        
+        const normalizeUrl = (url?: string): string => {
+            if (!url) return '';
+            if (!url.startsWith('http://') && !url.startsWith('https://')) {
+              return `https://${url}`;
+            }
+            return url;
+          };
+
+        const mergedData = {
+          ...currentValues,
+          companyName: parsedData.companyName || currentValues.companyName,
+          industry: parsedData.industry || currentValues.industry,
+          companySize: parsedData.companySize || currentValues.companySize,
+          description: parsedData.description || currentValues.description,
+          missionStatement: parsedData.missionStatement || currentValues.missionStatement,
+          cultureDescription: parsedData.cultureDescription || currentValues.cultureDescription,
+          websiteUrl: normalizeUrl(parsedData.websiteUrl) || currentValues.websiteUrl,
+          logoUrl: normalizeUrl(parsedData.logoUrl) || currentValues.logoUrl,
+          headquartersLocation: parsedData.headquartersLocation || currentValues.headquartersLocation,
+          contactEmail: parsedData.contactEmail || currentValues.contactEmail,
+          contactPhone: parsedData.contactPhone || currentValues.contactPhone,
+          foundedDate: parsedData.foundedDate || currentValues.foundedDate,
+        };
+        
+        form.reset(mergedData);
+
+        toast({
+          title: 'Profile Autofilled',
+          description: 'Your company profile has been updated with information from the PDF. Please review and save.',
+        });
+      } else {
+         toast({
+            variant: 'destructive',
+            title: 'Analysis Inconclusive',
+            description: 'The AI could not extract any information from the document.',
+          });
+      }
+
+    } catch (e: any) {
+      console.error('Company Profile Autofill Error:', e);
+      toast({
+        variant: 'destructive',
+        title: 'An Unexpected Error Occurred',
+        description: e instanceof Error ? e.message : 'Could not process the document.',
+      });
+    } finally {
+      setIsParsing(false);
+      if (autofillFileInputRef.current) {
+        autofillFileInputRef.current.value = '';
+      }
+    }
+  };
 
   const handleLogoUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -144,6 +220,50 @@ export const CompanyProfileForm = forwardRef<CompanyProfileFormHandle, CompanyPr
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+        <Card>
+            <CardHeader>
+                <CardTitle className="font-headline">Autofill with AI</CardTitle>
+                <CardDescription>
+                    Upload a company profile or "About Us" PDF and let AI fill out the form for you.
+                </CardDescription>
+            </CardHeader>
+            <CardContent>
+                <div className="flex flex-col gap-4 sm:flex-row">
+                    <Input
+                        type="file"
+                        accept="application/pdf"
+                        ref={autofillFileInputRef}
+                        className="hidden"
+                        onChange={handleAutofillFromCompanyProfile}
+                        disabled={isParsing}
+                    />
+                    <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => autofillFileInputRef.current?.click()}
+                        disabled={isParsing}
+                        className="w-full sm:w-auto"
+                    >
+                        {isParsing ? (
+                            <>
+                              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                              Analyzing...
+                            </>
+                        ) : (
+                            <>
+                              <BrainCircuit className="mr-2 h-4 w-4" />
+                              Autofill from PDF
+                            </>
+                        )}
+                    </Button>
+                    {isParsing && (
+                        <div className="flex items-center text-sm text-muted-foreground">
+                            <span>Analyzing your document... This may take a moment.</span>
+                        </div>
+                    )}
+                </div>
+            </CardContent>
+        </Card>
         <Card>
           <CardHeader>
             <CardTitle className="font-headline">Company Information</CardTitle>
@@ -364,3 +484,5 @@ export const CompanyProfileForm = forwardRef<CompanyProfileFormHandle, CompanyPr
   );
 });
 CompanyProfileForm.displayName = 'CompanyProfileForm';
+
+    
