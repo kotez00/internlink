@@ -203,7 +203,6 @@ export function InternshipForm({ internship }: InternshipFormProps) {
           description: 'Your internship listing has been saved.',
         });
         router.push('/dashboard/internships');
-        router.refresh();
       })
       .catch((error) => {
         console.error("Internship form submission error:", error);
@@ -504,5 +503,3 @@ export function InternshipForm({ internship }: InternshipFormProps) {
     </div>
   );
 }
-
-    
