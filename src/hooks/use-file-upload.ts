@@ -81,7 +81,7 @@ export function useFileUpload(user: AuthUser | null, storage: FirebaseStorage | 
             const url = await getDownloadURL(uploadTask.snapshot.ref);
             setDownloadURL(url);
             setIsUploading(false);
-            toast({ title: 'Upload Successful', description: 'File has been uploaded.' });
+            toast({ title: 'Upload Successful', description: "Your file has been uploaded. Don't forget to save your changes to apply it to your profile." });
             resolve(url);
           } catch (e: any) {
             console.error("Get Download URL error:", e);
