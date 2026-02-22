@@ -129,6 +129,7 @@ export function InternshipForm({ internship }: InternshipFormProps) {
             });
             
             toast({
+                variant: 'success',
                 title: 'Form Autofilled',
                 description: 'The form has been populated with data from your PDF. Please review and complete it.',
             });
@@ -201,6 +202,7 @@ export function InternshipForm({ internship }: InternshipFormProps) {
         }
 
         toast({
+          variant: 'success',
           title: internship ? 'Internship Updated' : 'Internship Posted',
           description: 'Your internship listing has been saved.',
         });

@@ -78,6 +78,7 @@ export function StudentSignupForm() {
 
         if (userDoc.exists()) {
             toast({
+                variant: 'success',
                 title: 'Login Successful',
                 description: `Welcome back, ${user.displayName?.split(' ')[0]}!`,
             });
@@ -110,6 +111,7 @@ export function StudentSignupForm() {
             });
 
             toast({
+                variant: 'success',
                 title: 'Account Created',
                 description: 'Welcome to InternLink! Please complete your profile.',
             });
@@ -158,6 +160,7 @@ export function StudentSignupForm() {
       });
 
       toast({
+        variant: 'success',
         title: 'Account Created',
         description: 'Welcome to InternLink! Please complete your profile.',
       });

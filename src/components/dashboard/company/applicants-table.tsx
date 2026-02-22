@@ -53,6 +53,7 @@ function ApplicantRow({ application }: { application: InternshipApplication }) {
         const applicationRef = doc(firestore, 'internship_applications', application.id);
         updateDocumentNonBlocking(applicationRef, { status: newStatus, updatedAt: new Date().toISOString() });
         toast({
+            variant: 'success',
             title: "Status Updated",
             description: `${studentUser?.name || 'Applicant'}'s status set to ${newStatus}.`
         });

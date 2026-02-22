@@ -170,6 +170,7 @@ export const StudentProfileForm = forwardRef<StudentProfileFormHandle, StudentPr
     if (newUrl) {
       form.setValue('resumeUrl', newUrl, { shouldValidate: true });
        toast({
+          variant: 'success',
           title: "Resume Uploaded",
           description: "Your new resume has been uploaded. Don't forget to save your changes.",
       });
@@ -285,6 +286,7 @@ export const StudentProfileForm = forwardRef<StudentProfileFormHandle, StudentPr
           });
   
           toast({
+            variant: 'success',
             title: 'Profile Autofilled',
             description: 'Your profile has been updated with information from your CV. Please review and save.',
           });
@@ -337,6 +339,7 @@ export const StudentProfileForm = forwardRef<StudentProfileFormHandle, StudentPr
             }, { merge: true });
 
         toast({
+            variant: 'success',
             title: 'Profile Updated',
             description: 'Your profile has been saved successfully.',
         });

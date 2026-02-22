@@ -55,6 +55,7 @@ export function ApplyButton({ internshipId, companyProfileId, internshipTitle }:
         addDocumentNonBlocking(collection(firestore, 'internship_applications'), applicationPayload)
             .then(() => {
                 toast({
+                    variant: 'success',
                     title: 'Application Sent!',
                     description: `Your application for ${internshipTitle} has been submitted.`,
                 });
@@ -100,5 +101,4 @@ export function ApplyButton({ internshipId, companyProfileId, internshipTitle }:
         </Button>
     );
 }
-
     

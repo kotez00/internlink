@@ -139,6 +139,7 @@ export const CompanyProfileForm = forwardRef<CompanyProfileFormHandle, CompanyPr
         form.reset(mergedData);
 
         toast({
+          variant: 'success',
           title: 'Profile Autofilled',
           description: 'Your company profile has been updated with information from the PDF. Please review and save.',
         });
@@ -205,6 +206,7 @@ export const CompanyProfileForm = forwardRef<CompanyProfileFormHandle, CompanyPr
     try {
         await setDoc(profileRef, { ...values, updatedAt: new Date().toISOString() }, { merge: true });
         toast({
+            variant: 'success',
             title: 'Profile Updated',
             description: 'Your company profile has been saved successfully.',
         });

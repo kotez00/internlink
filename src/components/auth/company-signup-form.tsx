@@ -87,6 +87,7 @@ export function CompanySignupForm() {
 
         if (userDoc.exists()) {
             toast({
+                variant: 'success',
                 title: 'Login Successful',
                 description: `Welcome back, ${user.displayName?.split(' ')[0]}!`,
             });
@@ -115,6 +116,7 @@ export function CompanySignupForm() {
             });
 
             toast({
+                variant: 'success',
                 title: 'Account Created',
                 description: `Welcome, ${companyName}! Please complete your company profile.`,
             });
@@ -161,6 +163,7 @@ export function CompanySignupForm() {
       });
 
       toast({
+        variant: 'success',
         title: 'Account Created',
         description: `Welcome, ${values.companyName}! Please complete your profile.`,
       });

@@ -75,6 +75,7 @@ export function LoginForm() {
       const userProfile = userDoc.data() as User;
       
       toast({
+        variant: 'success',
         title: 'Login Successful',
         description: `Welcome back, ${userProfile.name.split(' ')[0]}!`,
       });
