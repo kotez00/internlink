@@ -17,8 +17,13 @@ import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth, useFirestore } from '@/firebase';
-import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
-import { doc, setDoc } from 'firebase/firestore';
+import { 
+    createUserWithEmailAndPassword, 
+    updateProfile,
+    GoogleAuthProvider,
+    signInWithPopup
+} from 'firebase/auth';
+import { doc, setDoc, getDoc } from 'firebase/firestore';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Logo } from '@/components/logo';
 
@@ -53,7 +58,79 @@ export function CompanySignupForm() {
     },
   });
 
+  const handleSocialSignIn = async (providerName: 'google' | 'microsoft') => {
+    if (!auth || !firestore) return;
+
+    const isCompanyNameValid = await form.trigger('companyName');
+    if (!isCompanyNameValid) {
+        toast({
+            variant: 'destructive',
+            title: 'Company Name Required',
+            description: 'Please enter your company name before signing up with a social account.',
+        });
+        return;
+    }
+    const companyName = form.getValues('companyName');
+    
+    if (providerName === 'microsoft') {
+        toast({ title: 'Coming Soon', description: 'Microsoft sign-in is not yet implemented.' });
+        return;
+    }
+    const provider = new GoogleAuthProvider();
+
+    try {
+        const result = await signInWithPopup(auth, provider);
+        const user = result.user;
+        
+        const userDocRef = doc(firestore, 'users', user.uid);
+        const userDoc = await getDoc(userDocRef);
+
+        if (userDoc.exists()) {
+            toast({
+                title: 'Login Successful',
+                description: `Welcome back, ${user.displayName?.split(' ')[0]}!`,
+            });
+            router.push('/dashboard');
+        } else {
+            const role = 'company';
+            const displayName = user.displayName || 'New User';
+
+            await setDoc(userDocRef, {
+                id: user.uid,
+                email: user.email,
+                name: displayName,
+                role: role,
+                createdAt: new Date().toISOString(),
+                updatedAt: new Date().toISOString(),
+            });
+
+            const companyProfileRef = doc(firestore, 'users', user.uid, 'companyProfile', user.uid);
+            await setDoc(companyProfileRef, {
+                userId: user.uid,
+                companyName: companyName,
+                industry: '',
+                description: '',
+                createdAt: new Date().toISOString(),
+                updatedAt: new Date().toISOString(),
+            });
+
+            toast({
+                title: 'Account Created',
+                description: `Welcome, ${companyName}! Please complete your company profile.`,
+            });
+            router.push('/dashboard/profile');
+        }
+    } catch (error: any) {
+        toast({
+            variant: 'destructive',
+            title: `Sign Up with ${providerName} Failed`,
+            description: error.message || 'An unknown error occurred.',
+        });
+    }
+  };
+
   async function onSubmit(values: z.infer<typeof formSchema>) {
+    if (!auth || !firestore) return;
     try {
       const userCredential = await createUserWithEmailAndPassword(auth, values.email, values.password);
       const user = userCredential.user;
@@ -176,10 +253,10 @@ export function CompanySignupForm() {
             </div>
 
             <div className="grid grid-cols-2 gap-4">
-                <Button variant="outline" type="button">
+                <Button variant="outline" type="button" onClick={() => handleSocialSignIn('google')}>
                     <GoogleIcon className="mr-2 h-4 w-4" /> Google
                 </Button>
-                <Button variant="outline" type="button">
+                <Button variant="outline" type="button" onClick={() => handleSocialSignIn('microsoft')}>
                     <MicrosoftIcon className="mr-2 h-4 w-4" /> Microsoft
                 </Button>
             </div>
@@ -196,5 +273,3 @@ export function CompanySignupForm() {
     </Card>
   );
 }
-
-    

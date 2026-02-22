@@ -17,8 +17,13 @@ import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth, useFirestore } from '@/firebase';
-import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
-import { doc, setDoc } from 'firebase/firestore';
+import { 
+    createUserWithEmailAndPassword, 
+    updateProfile,
+    GoogleAuthProvider,
+    signInWithPopup
+} from 'firebase/auth';
+import { doc, setDoc, getDoc } from 'firebase/firestore';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Logo } from '@/components/logo';
 
@@ -54,7 +59,73 @@ export function StudentSignupForm() {
     },
   });
 
+  const handleSocialSignIn = async (providerName: 'google' | 'microsoft') => {
+    if (!auth || !firestore) return;
+    
+    if (providerName === 'microsoft') {
+        toast({ title: 'Coming Soon', description: 'Microsoft sign-in is not yet implemented.' });
+        return;
+    }
+
+    const provider = new GoogleAuthProvider();
+
+    try {
+        const result = await signInWithPopup(auth, provider);
+        const user = result.user;
+        
+        const userDocRef = doc(firestore, 'users', user.uid);
+        const userDoc = await getDoc(userDocRef);
+
+        if (userDoc.exists()) {
+            toast({
+                title: 'Login Successful',
+                description: `Welcome back, ${user.displayName?.split(' ')[0]}!`,
+            });
+            router.push('/dashboard');
+        } else {
+            const role = 'student';
+            const displayName = user.displayName || 'New User';
+            const [firstName, ...lastNameParts] = displayName.split(' ');
+            const lastName = lastNameParts.join(' ');
+
+            await setDoc(userDocRef, {
+                id: user.uid,
+                email: user.email,
+                name: displayName,
+                role: role,
+                createdAt: new Date().toISOString(),
+                updatedAt: new Date().toISOString(),
+            });
+
+            const studentProfileRef = doc(firestore, 'users', user.uid, 'studentProfile', user.uid);
+            await setDoc(studentProfileRef, {
+                userId: user.uid,
+                firstName: firstName || '',
+                lastName: lastName || '',
+                createdAt: new Date().toISOString(),
+                updatedAt: new Date().toISOString(),
+                education: [],
+                skills: [],
+                experience: [],
+            });
+
+            toast({
+                title: 'Account Created',
+                description: 'Welcome to InternLink! Please complete your profile.',
+            });
+            router.push('/dashboard/profile');
+        }
+    } catch (error: any) {
+        toast({
+            variant: 'destructive',
+            title: `Sign In with ${providerName} Failed`,
+            description: error.message || 'An unknown error occurred.',
+        });
+    }
+  };
+
   async function onSubmit(values: z.infer<typeof formSchema>) {
+    if (!auth || !firestore) return;
     try {
       const userCredential = await createUserWithEmailAndPassword(auth, values.email, values.password);
       const user = userCredential.user;
@@ -182,10 +253,10 @@ export function StudentSignupForm() {
             </div>
 
             <div className="grid grid-cols-2 gap-4">
-                <Button variant="outline" type="button">
+                <Button variant="outline" type="button" onClick={() => handleSocialSignIn('google')}>
                     <GoogleIcon className="mr-2 h-4 w-4" /> Google
                 </Button>
-                <Button variant="outline" type="button">
+                <Button variant="outline" type="button" onClick={() => handleSocialSignIn('microsoft')}>
                     <MicrosoftIcon className="mr-2 h-4 w-4" /> Microsoft
                 </Button>
             </div>
