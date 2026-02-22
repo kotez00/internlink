@@ -22,8 +22,8 @@ import { useToast } from '@/hooks/use-toast';
 import { useState, useRef, useMemo } from 'react';
 import { CalendarIcon, UploadCloud, Loader2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useFirestore, useUser, useDoc, addDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase';
-import { collection, doc } from 'firebase/firestore';
+import { useFirestore, useUser, useDoc, errorEmitter, FirestorePermissionError } from '@/firebase';
+import { collection, doc, addDoc, updateDoc } from 'firebase/firestore';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
@@ -158,7 +158,7 @@ export function InternshipForm({ internship }: InternshipFormProps) {
   };
 
 
-  function onValidSubmit(values: z.infer<typeof formSchema>) {
+  async function onSubmit(values: z.infer<typeof formSchema>) {
     if (!user || !firestore || !companyProfile) {
       toast({
         variant: 'destructive',
@@ -182,39 +182,58 @@ export function InternshipForm({ internship }: InternshipFormProps) {
       companyWebsiteUrl: companyProfile.websiteUrl || '',
     };
 
-    const submissionPromise = internship
-      ? updateDocumentNonBlocking(doc(firestore, 'internship_postings', internship.id), {
-          ...processedPayload,
-          updatedAt: new Date().toISOString(),
-        })
-      : addDocumentNonBlocking(collection(firestore, 'internship_postings'), {
-          ...processedPayload,
-          companyProfileId: user.uid,
-          status: 'open' as const,
-          postedDate: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-          createdAt: new Date().toISOString(),
-        });
-    
-    submissionPromise
-      .then(() => {
+    try {
+        if (internship) {
+            const docRef = doc(firestore, 'internship_postings', internship.id);
+            await updateDoc(docRef, {
+              ...processedPayload,
+              updatedAt: new Date().toISOString(),
+            });
+        } else {
+            const colRef = collection(firestore, 'internship_postings');
+            await addDoc(colRef, {
+              ...processedPayload,
+              companyProfileId: user.uid,
+              status: 'open' as const,
+              postedDate: new Date().toISOString(),
+              updatedAt: new Date().toISOString(),
+              createdAt: new Date().toISOString(),
+            });
+        }
+
         toast({
           title: internship ? 'Internship Updated' : 'Internship Posted',
           description: 'Your internship listing has been saved.',
         });
         router.push('/dashboard/internships');
-      })
-      .catch((error) => {
+
+    } catch (error: any) {
         console.error("Internship form submission error:", error);
+
+        let path: string, operation: 'create' | 'update', requestResourceData: any;
+        if (internship) {
+            path = `internship_postings/${internship.id}`;
+            operation = 'update';
+            requestResourceData = { ...processedPayload };
+        } else {
+            path = 'internship_postings';
+            operation = 'create';
+            requestResourceData = { ...processedPayload, companyProfileId: user.uid };
+        }
+
+        errorEmitter.emit(
+            'permission-error',
+            new FirestorePermissionError({ path, operation, requestResourceData })
+        );
+
         toast({
             variant: 'destructive',
             title: 'Submission Failed',
-            description: error instanceof Error ? error.message : 'An unknown error occurred. Please try again.',
+            description: error.message || 'An unknown error occurred. Please check permissions and try again.',
         });
-      })
-      .finally(() => {
+    } finally {
         setIsSubmitting(false);
-      });
+    }
   }
   
   function onInvalidSubmit(errors: any) {
@@ -274,7 +293,7 @@ export function InternshipForm({ internship }: InternshipFormProps) {
           </CardContent>
       </Card>
       <Form {...form}>
-        <form onSubmit={form.handleSubmit(onValidSubmit, onInvalidSubmit)} className="space-y-8">
+        <form onSubmit={form.handleSubmit(onSubmit, onInvalidSubmit)} className="space-y-8">
           <FormField
             control={form.control}
             name="title"
