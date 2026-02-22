@@ -29,6 +29,7 @@ const studentNavItems = [
   { name: 'Dashboard', href: '/dashboard', icon: Home },
   { name: 'Internships', href: '/dashboard/internships', icon: Briefcase },
   { name: 'Applications', href: '/dashboard/applications', icon: FileText },
+  { name: 'Notifications', href: '/dashboard/notifications', icon: Bell },
   { name: 'Profile', href: '/dashboard/profile', icon: UserIcon },
 ];
 
@@ -36,7 +37,7 @@ const companyNavItems = [
   { name: 'Dashboard', href: '/dashboard', icon: Home },
   { name: 'Internships', href: '/dashboard/internships', icon: Briefcase },
   { name: 'Applicants', href: '/dashboard/applicants', icon: Users },
-  { name: 'Notifications', href: '/dashboard/messages', icon: Bell },
+  { name: 'Notifications', href: '/dashboard/notifications', icon: Bell },
   { name: 'Company Profile', href: '/dashboard/profile', icon: Building },
 ];
 
@@ -144,5 +145,3 @@ export function SidebarNav({ user }: { user: User }) {
     </>
   );
 }
-
-    
