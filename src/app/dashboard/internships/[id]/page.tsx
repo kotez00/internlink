@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useUser, useDoc, useFirestore } from '@/firebase';
@@ -12,7 +11,7 @@ import { SmartMatchCard } from '@/components/dashboard/smart-match-card';
 import { ApplyButton } from '@/components/dashboard/apply-button';
 import { doc } from 'firebase/firestore';
 import Link from 'next/link';
-import { format } from 'date-fns';
+import { format, isValid } from 'date-fns';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { useMemo } from 'react';
 
@@ -77,6 +76,10 @@ export default function InternshipDetailPage() {
   const responsibilitiesList = Array.isArray(internship.responsibilities) 
     ? internship.responsibilities 
     : (internship.responsibilities || '').split('\n').filter(r => r.trim() !== '');
+  
+  const applicationDeadline = new Date(internship.applicationDeadline);
+  const startDate = new Date(internship.startDate);
+  const endDate = new Date(internship.endDate);
 
   return (
     <div className="grid md:grid-cols-3 gap-8">
@@ -94,12 +97,12 @@ export default function InternshipDetailPage() {
             ) : (
                 <span className="flex items-center gap-2 text-muted-foreground">Unpaid</span>
             )}
-             <span className="flex items-center gap-2"><Calendar className="h-4 w-4 text-primary" /> Apply by {format(new Date(internship.applicationDeadline), 'PPP')}</span>
+             <span className="flex items-center gap-2"><Calendar className="h-4 w-4 text-primary" /> Apply by {isValid(applicationDeadline) ? format(applicationDeadline, 'PPP') : 'N/A'}</span>
              <div className="flex items-center gap-2 col-span-full">
                 <Clock className="h-4 w-4 text-primary" /> 
-                <span>{format(new Date(internship.startDate), 'MMM yyyy')}</span>
+                <span>{isValid(startDate) ? format(startDate, 'MMM yyyy') : 'N/A'}</span>
                 <ArrowRight className="h-4 w-4" />
-                <span>{format(new Date(internship.endDate), 'MMM yyyy')}</span>
+                <span>{isValid(endDate) ? format(endDate, 'MMM yyyy') : 'N/A'}</span>
              </div>
         </div>
 
@@ -193,5 +196,3 @@ export default function InternshipDetailPage() {
     </div>
   );
 }
-
-    
