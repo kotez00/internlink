@@ -185,10 +185,8 @@ export const StudentProfileForm = forwardRef<StudentProfileFormHandle, StudentPr
     if (!file) return;
   
     setIsParsing(true);
-    let parsedData: ParseCvPdfOutput | null = null;
-  
-    // --- Step 1: Read and Parse the CV ---
     try {
+      // --- Step 1: Read and Parse the CV ---
       const dataUriPromise = new Promise<string>((resolve, reject) => {
         const reader = new FileReader();
         reader.readAsDataURL(file);
@@ -197,7 +195,7 @@ export const StudentProfileForm = forwardRef<StudentProfileFormHandle, StudentPr
       });
       const pdfDataUri = await dataUriPromise;
   
-      parsedData = await parseCvPdf({ pdfDataUri });
+      const parsedData = await parseCvPdf({ pdfDataUri });
   
       if (!parsedData || Object.keys(parsedData).length === 0) {
         toast({
@@ -206,138 +204,103 @@ export const StudentProfileForm = forwardRef<StudentProfileFormHandle, StudentPr
           description:
             'The AI could not extract any information. Your CV might be an image or in an unsupported format.',
         });
-        setIsParsing(false);
-        // Clear file input
-        if (autofillFileInputRef.current) {
-          autofillFileInputRef.current.value = '';
-        }
         return; // Stop execution
       }
+  
+      // --- Step 2: Upload the Resume (only if parsing is successful) ---
+      let newResumeUrl: string | null = null;
+      try {
+        const path = `resumes/${user!.uid}/${Date.now()}-${file.name}`;
+        newResumeUrl = await uploadResume(file, path, {
+          acceptedTypes: ['application/pdf'],
+          typeErrorMsg: 'Please select a PDF file.',
+        });
+      } catch (uploadError) {
+        console.error('Autofill - Upload error:', uploadError);
+        toast({
+          variant: 'destructive',
+          title: 'Resume Upload Failed',
+          description:
+            "The CV was parsed, but we couldn't upload the file. Autofill will continue without updating the resume link.",
+        });
+        // Don't return, just proceed without the URL
+      }
+  
+      // --- Step 3: Merge Data and Update Form ---
+      const currentValues = form.getValues();
+  
+      const normalizeUrl = (url?: string): string | undefined => {
+        if (!url) return undefined;
+        if (!url.startsWith('http://') && !url.startsWith('https://')) {
+          return `https://${url}`;
+        }
+        return url;
+      };
+  
+      const newTopLevelValues = {
+        firstName: parsedData.firstName || currentValues.firstName,
+        lastName: parsedData.lastName || currentValues.lastName,
+        headline: parsedData.headline || currentValues.headline,
+        summary: parsedData.summary || currentValues.summary,
+        location: parsedData.location || currentValues.location,
+        contactNumber: parsedData.contactNumber || currentValues.contactNumber,
+        portfolioUrl: normalizeUrl(parsedData.portfolioUrl) || currentValues.portfolioUrl,
+        linkedinProfileUrl: normalizeUrl(parsedData.linkedinProfileUrl) || currentValues.linkedinProfileUrl,
+        githubProfileUrl: normalizeUrl(parsedData.githubProfileUrl) || currentValues.githubProfileUrl,
+      };
+  
+      const mergedSkills = [...new Set([...(currentValues.skills || []), ...(parsedData.skills || [])])];
+  
+      const mergeSubArray = <T,>(existing: T[] = [], incoming: T[] = [], keyFn: (item: T) => string): T[] => {
+        const itemMap = new Map<string, T>();
+        existing.forEach((item) => itemMap.set(keyFn(item), item));
+        (incoming || []).forEach((item) => itemMap.set(keyFn(item), item)); // New items overwrite old
+        return Array.from(itemMap.values());
+      };
+  
+      const mergedEducation = mergeSubArray(
+        currentValues.education,
+        parsedData.education,
+        (e) =>
+          `${(e as Education).institutionName?.toLowerCase().trim() ?? ''}-${(
+            e as Education
+          ).degree?.toLowerCase().trim() ?? ''}`
+      );
+  
+      const mergedExperience = mergeSubArray(
+        currentValues.experience,
+        parsedData.experience,
+        (e) =>
+          `${(e as Experience).title?.toLowerCase().trim() ?? ''}-${(
+            e as Experience
+          ).companyName?.toLowerCase().trim() ?? ''}`
+      );
+  
+      form.reset({
+        ...currentValues,
+        ...newTopLevelValues,
+        skills: mergedSkills,
+        education: mergedEducation,
+        experience: mergedExperience,
+        resumeUrl: newResumeUrl || currentValues.resumeUrl,
+      });
+  
+      toast({
+        title: 'Profile Autofilled',
+        description: 'Your profile has been updated with information from your CV. Please review and save.',
+      });
     } catch (e) {
       console.error('Autofill - Parsing error:', e);
       toast({
         variant: 'destructive',
         title: 'AI Analysis Failed',
-        description:
-          e instanceof Error
-            ? e.message
-            : 'An unexpected error occurred while analyzing your CV.',
+        description: e instanceof Error ? e.message : 'An unexpected error occurred while analyzing your CV.',
       });
+    } finally {
       setIsParsing(false);
-      // Clear file input
       if (autofillFileInputRef.current) {
         autofillFileInputRef.current.value = '';
       }
-      return; // Stop execution
-    }
-  
-    // --- Step 2: Upload the Resume ---
-    let newResumeUrl: string | null = null;
-    try {
-      const path = `resumes/${user!.uid}/${Date.now()}-${file.name}`;
-      newResumeUrl = await uploadResume(file, path, {
-        acceptedTypes: ['application/pdf'],
-        typeErrorMsg: 'Please select a PDF file.',
-      });
-      if (!newResumeUrl) {
-        // This will throw and be caught, but as a safeguard.
-        throw new Error('File upload did not return a URL.');
-      }
-    } catch (e) {
-      console.error('Autofill - Upload error:', e);
-      toast({
-        variant: 'destructive',
-        title: 'Resume Upload Failed',
-        description:
-          "The CV was parsed, but we couldn't upload the file. Please try uploading it manually.",
-      });
-      // We might still want to autofill the form even if upload fails.
-      // Let's proceed to merge and just not update the resumeUrl.
-    }
-  
-    // --- Step 3: Merge Data and Update Form ---
-    const currentValues = form.getValues();
-  
-    const normalizeUrl = (url?: string): string | undefined => {
-      if (!url) return undefined;
-      if (url.startsWith('http://') || url.startsWith('https://')) return url;
-      return `https://${url}`;
-    };
-  
-    const newTopLevelValues = {
-      firstName: parsedData.firstName || currentValues.firstName,
-      lastName: parsedData.lastName || currentValues.lastName,
-      headline: parsedData.headline || currentValues.headline,
-      summary: parsedData.summary || currentValues.summary,
-      location: parsedData.location || currentValues.location,
-      contactNumber: parsedData.contactNumber || currentValues.contactNumber,
-      portfolioUrl:
-        normalizeUrl(parsedData.portfolioUrl) || currentValues.portfolioUrl,
-      linkedinProfileUrl:
-        normalizeUrl(parsedData.linkedinProfileUrl) ||
-        currentValues.linkedinProfileUrl,
-      githubProfileUrl:
-        normalizeUrl(parsedData.githubProfileUrl) ||
-        currentValues.githubProfileUrl,
-    };
-  
-    // ... merge logic for skills, education, experience ... (this was correct before)
-    const mergedSkills = [
-      ...new Set([...(currentValues.skills || []), ...(parsedData.skills || [])]),
-    ];
-  
-    const mergeSubArray = <T,>(
-      existing: T[] = [],
-      incoming: T[] = [],
-      keyFn: (item: T) => string
-    ): T[] => {
-      const itemMap = new Map<string, T>();
-      existing.forEach((item) => itemMap.set(keyFn(item), item));
-      (incoming || []).forEach((item) => itemMap.set(keyFn(item), item)); // New items overwrite old
-      return Array.from(itemMap.values());
-    };
-  
-    const mergedEducation = mergeSubArray(
-      currentValues.education,
-      parsedData.education,
-      (e) =>
-        `${(e as Education).institutionName?.toLowerCase().trim()}-${(
-          e as Education
-        ).degree
-          ?.toLowerCase()
-          .trim()}`
-    );
-  
-    const mergedExperience = mergeSubArray(
-      currentValues.experience,
-      parsedData.experience,
-      (e) =>
-        `${(e as Experience).title?.toLowerCase().trim()}-${(
-          e as Experience
-        ).companyName
-          ?.toLowerCase()
-          .trim()}`
-    );
-  
-    form.reset({
-      ...currentValues, // Base
-      ...newTopLevelValues,
-      skills: mergedSkills,
-      education: mergedEducation,
-      experience: mergedExperience,
-      resumeUrl: newResumeUrl || currentValues.resumeUrl, // Use new URL if available
-      profileImageUrl: currentValues.profileImageUrl,
-    });
-  
-    toast({
-      title: 'Profile Autofilled',
-      description:
-        'Your profile has been updated with information from your CV. Please review and save.',
-    });
-  
-    setIsParsing(false);
-    if (autofillFileInputRef.current) {
-      autofillFileInputRef.current.value = '';
     }
   };
 
