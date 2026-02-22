@@ -155,6 +155,20 @@ service cloud.firestore {
         allow update: if isExistingOwner(userId) && isImmutable('userId');
         allow delete: if isExistingOwner(userId);
       }
+      
+      /**
+       * @description A user can read or update their own notifications. Notifications are created by other services/users.
+       * @path        /users/{userId}/notifications/{notificationId}
+       * @allow       (read, update) The user associated with {userId}.
+       * @deny        (delete) Users cannot delete notifications.
+       * @principle   Restricted write access for system-generated data.
+       */
+      match /notifications/{notificationId} {
+        allow read: if isOwner(userId);
+        allow create: if isSignedIn() && request.resource.data.userId == userId;
+        allow update: if isOwner(userId) && isImmutable('userId');
+        allow delete: if false;
+      }
     }
 
 
@@ -212,3 +226,5 @@ service cloud.firestore {
     }
   }
 }
+
+    

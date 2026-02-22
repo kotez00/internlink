@@ -19,8 +19,8 @@ import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { MoreHorizontal, Loader2 } from "lucide-react"
 import { Card, CardContent } from "@/components/ui/card"
-import { useDoc, useFirestore, updateDocumentNonBlocking } from "@/firebase"
-import { doc } from "firebase/firestore"
+import { useDoc, useFirestore, updateDocumentNonBlocking, addDocumentNonBlocking } from "@/firebase"
+import { collection, doc } from "firebase/firestore"
 import { User as AppUser, InternshipApplication, StudentProfile } from "@/lib/types"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { useToast } from "@/hooks/use-toast"
@@ -56,6 +56,17 @@ function ApplicantRow({ application }: { application: InternshipApplication }) {
             title: "Status Updated",
             description: `${studentUser?.name || 'Applicant'}'s status set to ${newStatus}.`
         });
+
+        // Create notification for student
+        const notificationPayload = {
+            userId: application.studentUserId,
+            title: `Application status updated`,
+            body: `Your application for "${application.internshipTitle}" has been updated to: ${newStatus}.`,
+            link: `/dashboard/applications`,
+            isRead: false,
+            createdAt: new Date().toISOString(),
+        };
+        addDocumentNonBlocking(collection(firestore, 'users', application.studentUserId, 'notifications'), notificationPayload);
     };
 
     const viewProfile = () => {
@@ -176,3 +187,5 @@ export function ApplicantsTable({ applications }: { applications: InternshipAppl
     </Card>
   )
 }
+
+    

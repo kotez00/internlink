@@ -11,7 +11,7 @@ import {
   Shield,
   PanelLeft,
   Users,
-  MessageSquare,
+  Bell,
   LogOut,
 } from 'lucide-react';
 import { User } from '@/lib/types';
@@ -36,7 +36,7 @@ const companyNavItems = [
   { name: 'Dashboard', href: '/dashboard', icon: Home },
   { name: 'Internships', href: '/dashboard/internships', icon: Briefcase },
   { name: 'Applicants', href: '/dashboard/applicants', icon: Users },
-  { name: 'Messages', href: '/dashboard/messages', icon: MessageSquare },
+  { name: 'Notifications', href: '/dashboard/messages', icon: Bell },
   { name: 'Company Profile', href: '/dashboard/profile', icon: Building },
 ];
 
@@ -144,3 +144,5 @@ export function SidebarNav({ user }: { user: User }) {
     </>
   );
 }
+
+    

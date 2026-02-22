@@ -101,6 +101,7 @@ export type InternshipApplication = {
   studentUserId: string;
   companyUserId: string;
   internshipPostingId: string;
+  internshipTitle: string;
   applicationDate: string;
   status: 'submitted' | 'reviewed' | 'shortlisted' | 'rejected' | 'accepted';
   coverLetterText?: string;
@@ -114,3 +115,15 @@ export type Skill = {
   name: string;
   description?: string;
 };
+
+export type Notification = {
+  id: string;
+  userId: string;
+  title: string;
+  body: string;
+  link?: string;
+  isRead: boolean;
+  createdAt: string;
+};
+
+    

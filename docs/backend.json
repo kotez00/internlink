@@ -364,6 +364,10 @@
           "type": "string",
           "description": "Reference to the Internship this application is for. (Relationship: Internship 1:N Application)"
         },
+        "internshipTitle": {
+          "type": "string",
+          "description": "The denormalized title of the internship being applied for, to support notifications and UI without extra reads."
+        },
         "applicationDate": {
           "type": "string",
           "description": "The date and time when the application was submitted.",
@@ -395,9 +399,54 @@
         "id",
         "studentProfileId",
         "internshipId",
+        "internshipTitle",
         "applicationDate",
         "status",
         "resumeUrl"
+      ]
+    },
+    "Notification": {
+      "title": "Notification",
+      "type": "object",
+      "description": "Represents a notification for a user regarding events like application status changes or new messages.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the notification."
+        },
+        "userId": {
+          "type": "string",
+          "description": "The ID of the user this notification is for."
+        },
+        "title": {
+          "type": "string",
+          "description": "A short title for the notification."
+        },
+        "body": {
+          "type": "string",
+          "description": "The main content of the notification message."
+        },
+        "link": {
+          "type": "string",
+          "description": "An optional URL to navigate to when the notification is clicked."
+        },
+        "isRead": {
+          "type": "boolean",
+          "description": "Flag indicating if the notification has been read by the user."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the notification was created.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "title",
+        "body",
+        "isRead",
+        "createdAt"
       ]
     }
   },
@@ -487,6 +536,26 @@
             {
               "name": "userId",
               "description": "The unique identifier of the user (Firebase Authentication UID)."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/notifications/{notificationId}",
+        "definition": {
+          "entityName": "Notification",
+          "schema": {
+            "$ref": "#/backend/entities/Notification"
+          },
+          "description": "Stores notifications for a specific user. Each user can only access their own notifications.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user who owns this notification."
+            },
+            {
+              "name": "notificationId",
+              "description": "The unique identifier for the notification."
             }
           ]
         }

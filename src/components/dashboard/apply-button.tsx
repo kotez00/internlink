@@ -44,6 +44,7 @@ export function ApplyButton({ internshipId, companyProfileId, internshipTitle }:
         const applicationPayload = {
             studentUserId: user.uid,
             internshipPostingId: internshipId,
+            internshipTitle: internshipTitle,
             companyUserId: companyProfileId,
             applicationDate: new Date().toISOString(),
             status: 'submitted' as const,
@@ -57,6 +58,18 @@ export function ApplyButton({ internshipId, companyProfileId, internshipTitle }:
                     title: 'Application Sent!',
                     description: `Your application for ${internshipTitle} has been submitted.`,
                 });
+                 // Create notification for the company
+                if (user?.displayName) {
+                    const notificationPayload = {
+                        userId: companyProfileId,
+                        title: 'New Application Received',
+                        body: `${user.displayName} has applied for your "${internshipTitle}" internship.`,
+                        link: `/dashboard/internships/${internshipId}/applicants`,
+                        isRead: false,
+                        createdAt: new Date().toISOString(),
+                    };
+                    addDocumentNonBlocking(collection(firestore, 'users', companyProfileId, 'notifications'), notificationPayload);
+                }
             })
             .catch((error: any) => {
                 toast({
@@ -87,3 +100,5 @@ export function ApplyButton({ internshipId, companyProfileId, internshipTitle }:
         </Button>
     );
 }
+
+    
