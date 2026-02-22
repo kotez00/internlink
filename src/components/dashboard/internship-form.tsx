@@ -19,7 +19,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import { CompanyProfile, InternshipPosting } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
-import { useState, useRef, useMemo, useEffect } from 'react';
+import { useState, useRef, useMemo } from 'react';
 import { CalendarIcon, UploadCloud, Loader2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useFirestore, useUser, useDoc, addDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase';
@@ -65,10 +65,9 @@ const formSchema = z.object({
 
 interface InternshipFormProps {
   internship?: InternshipPosting;
-  onSubmittingChange?: (isSubmitting: boolean) => void;
 }
 
-export function InternshipForm({ internship, onSubmittingChange }: InternshipFormProps) {
+export function InternshipForm({ internship }: InternshipFormProps) {
   const { toast } = useToast();
   const router = useRouter();
   const firestore = useFirestore();
@@ -105,10 +104,6 @@ export function InternshipForm({ internship, onSubmittingChange }: InternshipFor
   });
 
   const isPaid = form.watch('isPaid');
-
-  useEffect(() => {
-    onSubmittingChange?.(isSubmitting);
-  }, [isSubmitting, onSubmittingChange]);
 
   const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -257,6 +252,7 @@ export function InternshipForm({ internship, onSubmittingChange }: InternshipFor
                       ref={fileInputRef}
                       className="hidden"
                       onChange={handleFileChange}
+                      disabled={isParsing}
                   />
                   <Button
                       type="button"
