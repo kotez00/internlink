@@ -19,10 +19,10 @@ import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import { CompanyProfile, InternshipPosting } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
-import { useState, useRef, useMemo } from 'react';
+import { useState, useRef, useMemo, useEffect } from 'react';
 import { CalendarIcon, UploadCloud, Loader2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useFirestore, useUser, useDoc, errorEmitter, FirestorePermissionError } from '@/firebase';
+import { useFirestore, useUser, useDoc } from '@/firebase';
 import { collection, doc, addDoc, updateDoc } from 'firebase/firestore';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { cn } from '@/lib/utils';
@@ -65,9 +65,10 @@ const formSchema = z.object({
 
 interface InternshipFormProps {
   internship?: InternshipPosting;
+  onSubmittingChange?: (isSubmitting: boolean) => void;
 }
 
-export function InternshipForm({ internship }: InternshipFormProps) {
+export function InternshipForm({ internship, onSubmittingChange = () => {} }: InternshipFormProps) {
   const { toast } = useToast();
   const router = useRouter();
   const firestore = useFirestore();
@@ -102,6 +103,10 @@ export function InternshipForm({ internship }: InternshipFormProps) {
       applicationDeadline: new Date(new Date().setDate(new Date().getDate() + 30)).toISOString(),
     },
   });
+
+  useEffect(() => {
+    onSubmittingChange(isSubmitting);
+  }, [isSubmitting, onSubmittingChange]);
 
   const isPaid = form.watch('isPaid');
 
@@ -209,23 +214,6 @@ export function InternshipForm({ internship }: InternshipFormProps) {
 
     } catch (error: any) {
         console.error("Internship form submission error:", error);
-
-        let path: string, operation: 'create' | 'update', requestResourceData: any;
-        if (internship) {
-            path = `internship_postings/${internship.id}`;
-            operation = 'update';
-            requestResourceData = { ...processedPayload };
-        } else {
-            path = 'internship_postings';
-            operation = 'create';
-            requestResourceData = { ...processedPayload, companyProfileId: user.uid };
-        }
-
-        errorEmitter.emit(
-            'permission-error',
-            new FirestorePermissionError({ path, operation, requestResourceData })
-        );
-
         toast({
             variant: 'destructive',
             title: 'Submission Failed',

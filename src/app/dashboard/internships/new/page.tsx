@@ -4,10 +4,12 @@ import { redirect } from "next/navigation";
 import { InternshipForm } from "@/components/dashboard/internship-form";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Loader2 } from 'lucide-react';
+import { useState } from 'react';
 
 export default function NewInternshipPage() {
     const { user, userProfile, isUserLoading, isProfileLoading } = useUser();
-    
+    const [isSubmitting, setIsSubmitting] = useState(false);
+
     const isLoading = isUserLoading || (user && isProfileLoading);
 
     if (isLoading) {
@@ -19,7 +21,7 @@ export default function NewInternshipPage() {
         return null;
     }
     
-    if (!userProfile || userProfile.role !== 'company') {
+    if (!isSubmitting && (!userProfile || userProfile.role !== 'company')) {
         redirect("/dashboard");
         return null;
     }
@@ -32,7 +34,7 @@ export default function NewInternshipPage() {
                     <CardDescription>Fill out the details below, or upload a PDF to have AI do it for you.</CardDescription>
                 </CardHeader>
                 <CardContent>
-                    <InternshipForm />
+                    <InternshipForm onSubmittingChange={setIsSubmitting} />
                 </CardContent>
             </Card>
         </div>
