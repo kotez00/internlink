@@ -19,11 +19,11 @@ import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import { CompanyProfile, InternshipPosting } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
-import { useState, useRef, useMemo, useEffect } from 'react';
+import { useState, useRef, useMemo } from 'react';
 import { CalendarIcon, UploadCloud, Loader2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useFirestore, useUser, useDoc } from '@/firebase';
-import { collection, doc, addDoc, updateDoc } from 'firebase/firestore';
+import { collection, doc, addDoc, updateDoc, setDoc } from 'firebase/firestore';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
@@ -65,15 +65,13 @@ const formSchema = z.object({
 
 interface InternshipFormProps {
   internship?: InternshipPosting;
-  onSubmittingChange?: (isSubmitting: boolean) => void;
 }
 
-export function InternshipForm({ internship, onSubmittingChange = () => {} }: InternshipFormProps) {
+export function InternshipForm({ internship }: InternshipFormProps) {
   const { toast } = useToast();
   const router = useRouter();
   const firestore = useFirestore();
   const { user } = useUser();
-  const [isSubmitting, setIsSubmitting] = useState(false);
   const [isParsing, setIsParsing] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -104,10 +102,7 @@ export function InternshipForm({ internship, onSubmittingChange = () => {} }: In
     },
   });
 
-  useEffect(() => {
-    onSubmittingChange(isSubmitting);
-  }, [isSubmitting, onSubmittingChange]);
-
+  const { formState: { isSubmitting }} = form;
   const isPaid = form.watch('isPaid');
 
   const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -173,8 +168,6 @@ export function InternshipForm({ internship, onSubmittingChange = () => {} }: In
       return;
     }
     
-    setIsSubmitting(true);
-    
     const processedPayload = {
       ...values,
       requirements: values.requirements.split('\n').filter(req => req.trim() !== ''),
@@ -195,9 +188,10 @@ export function InternshipForm({ internship, onSubmittingChange = () => {} }: In
               updatedAt: new Date().toISOString(),
             });
         } else {
-            const colRef = collection(firestore, 'internship_postings');
-            await addDoc(colRef, {
+            const newDocRef = doc(collection(firestore, 'internship_postings'));
+            await setDoc(newDocRef, {
               ...processedPayload,
+              id: newDocRef.id,
               companyProfileId: user.uid,
               status: 'open' as const,
               postedDate: new Date().toISOString(),
@@ -219,8 +213,7 @@ export function InternshipForm({ internship, onSubmittingChange = () => {} }: In
             title: 'Submission Failed',
             description: error.message || 'An unknown error occurred. Please check permissions and try again.',
         });
-    } finally {
-        setIsSubmitting(false);
+        throw error;
     }
   }
   

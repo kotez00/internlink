@@ -4,11 +4,12 @@ import { redirect } from "next/navigation";
 import { InternshipForm } from "@/components/dashboard/internship-form";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Loader2 } from 'lucide-react';
-import { useState } from 'react';
+import { Card as CustomCard, CardHeader as CustomCardHeader, CardTitle as CustomCardTitle, CardDescription as CustomCardDescription, CardContent as CustomCardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import Link from 'next/link';
 
 export default function NewInternshipPage() {
     const { user, userProfile, isUserLoading, isProfileLoading } = useUser();
-    const [isSubmitting, setIsSubmitting] = useState(false);
 
     const isLoading = isUserLoading || (user && isProfileLoading);
 
@@ -21,9 +22,24 @@ export default function NewInternshipPage() {
         return null;
     }
     
-    if (!isSubmitting && (!userProfile || userProfile.role !== 'company')) {
-        redirect("/dashboard");
-        return null;
+    // This is a simpler, more robust guard.
+    // It runs only *after* loading is complete.
+    if (userProfile?.role !== 'company') {
+        return (
+            <CustomCard className="w-full max-w-lg mx-auto mt-8">
+                <CustomCardHeader>
+                    <CustomCardTitle>Access Denied</CustomCardTitle>
+                    <CustomCardDescription>
+                        Only users with a company profile can post new internships.
+                    </CustomCardDescription>
+                </CustomCardHeader>
+                <CustomCardContent>
+                    <Button asChild>
+                        <Link href="/dashboard">Return to Dashboard</Link>
+                    </Button>
+                </CustomCardContent>
+            </CustomCard>
+        );
     }
 
     return (
@@ -34,7 +50,7 @@ export default function NewInternshipPage() {
                     <CardDescription>Fill out the details below, or upload a PDF to have AI do it for you.</CardDescription>
                 </CardHeader>
                 <CardContent>
-                    <InternshipForm onSubmittingChange={setIsSubmitting} />
+                    <InternshipForm />
                 </CardContent>
             </Card>
         </div>
