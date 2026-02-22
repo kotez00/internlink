@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -180,3 +181,5 @@ export function SmartMatchCard({ internshipId }: { internshipId: string }) {
     </Card>
   );
 }
+
+    

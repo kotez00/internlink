@@ -1,10 +1,11 @@
+
 'use client';
 
 import { useUser, useDoc, useFirestore } from '@/firebase';
 import { redirect, useParams } from 'next/navigation';
 import { InternshipPosting } from '@/lib/types';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { MapPin, Briefcase, Clock, Building, Globe, Loader2, Users, DollarSign, Calendar, AlertTriangle } from 'lucide-react';
+import { MapPin, Briefcase, Clock, Building, Globe, Loader2, Users, DollarSign, Calendar, AlertTriangle, ArrowRight } from 'lucide-react';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { SmartMatchCard } from '@/components/dashboard/smart-match-card';
@@ -73,6 +74,9 @@ export default function InternshipDetailPage() {
     ? internship.requirements 
     : (internship.requirements || '').split('\n').filter(r => r.trim() !== '');
 
+  const responsibilitiesList = Array.isArray(internship.responsibilities) 
+    ? internship.responsibilities 
+    : (internship.responsibilities || '').split('\n').filter(r => r.trim() !== '');
 
   return (
     <div className="grid md:grid-cols-3 gap-8">
@@ -82,15 +86,21 @@ export default function InternshipDetailPage() {
             <p className="text-xl text-muted-foreground">{internship.companyName || 'A Company'}</p>
         </div>
         
-        <div className="flex flex-wrap gap-4 text-sm text-muted-foreground">
+        <div className="flex flex-wrap gap-x-6 gap-y-3 text-sm text-muted-foreground">
             <span className="flex items-center gap-2"><MapPin className="h-4 w-4 text-primary" /> {internship.location}</span>
-            <span className="flex items-center gap-2"><Clock className="h-4 w-4 text-primary" /> {internship.duration}</span>
+            <span className="flex items-center gap-2"><Briefcase className="h-4 w-4 text-primary" /> {internship.employmentType}</span>
             {internship.isPaid ? (
                 <span className="flex items-center gap-2"><DollarSign className="h-4 w-4 text-primary" /> {internship.compensation || 'Paid'}</span>
             ) : (
-                <span className="flex items-center gap-2"><Briefcase className="h-4 w-4 text-primary" /> Unpaid</span>
+                <span className="flex items-center gap-2 text-muted-foreground">Unpaid</span>
             )}
              <span className="flex items-center gap-2"><Calendar className="h-4 w-4 text-primary" /> Apply by {format(new Date(internship.applicationDeadline), 'PPP')}</span>
+             <div className="flex items-center gap-2 col-span-full">
+                <Clock className="h-4 w-4 text-primary" /> 
+                <span>{format(new Date(internship.startDate), 'MMM yyyy')}</span>
+                <ArrowRight className="h-4 w-4" />
+                <span>{format(new Date(internship.endDate), 'MMM yyyy')}</span>
+             </div>
         </div>
 
         <Card>
@@ -102,13 +112,17 @@ export default function InternshipDetailPage() {
           </CardContent>
         </Card>
 
-        {internship.responsibilities && (
+        {responsibilitiesList.length > 0 && (
             <Card>
                 <CardHeader>
                 <CardTitle className="font-headline">Responsibilities</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <p className="whitespace-pre-wrap">{internship.responsibilities}</p>
+                  <ul className="list-disc space-y-2 pl-5">
+                    {responsibilitiesList.map((res, index) => (
+                      <li key={index}>{res}</li>
+                    ))}
+                  </ul>
                 </CardContent>
             </Card>
         )}
@@ -179,3 +193,5 @@ export default function InternshipDetailPage() {
     </div>
   );
 }
+
+    

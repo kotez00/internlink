@@ -1,3 +1,4 @@
+
 export type User = {
   id: string;
   email: string;
@@ -73,18 +74,19 @@ export type InternshipPosting = {
   id: string;
   companyProfileId: string;
   title: string;
-  internshipType?: 'Full-time' | 'Part-time' | 'Contract';
+  employmentType: 'Full-time' | 'Part-time' | 'Contract' | 'Internship' | 'Remote' | 'Hybrid';
   description: string;
   requirements: string[];
-  skills?: string[];
-  responsibilities?: string;
+  requiredSkills: string[];
+  responsibilities: string[];
   location: string;
   compensation?: string;
-  duration: string;
+  startDate: string;
+  endDate: string;
   applicationDeadline: string;
   postedDate: string;
   status: 'open' | 'closed' | 'filled';
-  isPaid: boolean; // Simplified from compensation for UI
+  isPaid: boolean;
   applicationInstructions?: string;
   vacancies?: number;
   createdAt: string;

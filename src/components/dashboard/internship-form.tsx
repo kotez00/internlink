@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useForm } from 'react-hook-form';
@@ -33,13 +34,14 @@ import { parseInternshipPdf } from '@/ai/flows/parse-internship-pdf-flow';
 
 const formSchema = z.object({
   title: z.string().min(1, "Title is required"),
-  internshipType: z.string().optional(),
+  employmentType: z.string().min(1, "Employment type is required"),
   description: z.string().min(1, "Description is required"),
-  responsibilities: z.string().optional(),
+  responsibilities: z.string().min(1, "At least one responsibility is required."),
   requirements: z.string().min(1, "At least one requirement is needed."),
-  skills: z.string().optional(),
+  requiredSkills: z.string().min(1, "At least one skill is required."),
   location: z.string().min(1, "Location is required"),
-  duration: z.string().min(1, "Duration is required"),
+  startDate: z.string().min(1, "Start date is required."),
+  endDate: z.string().min(1, "End date is required."),
   isPaid: z.boolean().default(false),
   compensation: z.string().optional(),
   applicationDeadline: z.string().min(1, "Application deadline is required"),
@@ -49,6 +51,13 @@ const formSchema = z.object({
       code: z.ZodIssueCode.custom,
       path: ['compensation'],
       message: 'Compensation details are required for paid internships (e.g., $20/hr, range).',
+    });
+  }
+   if (new Date(data.startDate) >= new Date(data.endDate)) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['endDate'],
+      message: 'End date must be after the start date.',
     });
   }
 });
@@ -75,16 +84,19 @@ export function InternshipForm({ internship }: InternshipFormProps) {
     defaultValues: internship ? {
         ...internship,
         requirements: Array.isArray(internship.requirements) ? internship.requirements.join('\n') : (internship.requirements || ''),
-        skills: Array.isArray(internship.skills) ? internship.skills.join(', ') : (internship.skills || ''),
+        responsibilities: Array.isArray(internship.responsibilities) ? internship.responsibilities.join('\n') : (internship.responsibilities || ''),
+        requiredSkills: Array.isArray(internship.requiredSkills) ? internship.requiredSkills.join(', ') : (internship.requiredSkills || ''),
+        employmentType: internship.employmentType || 'Internship',
     } : {
       title: '',
-      internshipType: 'Full-time',
+      employmentType: 'Internship',
       description: '',
       responsibilities: '',
       requirements: '',
-      skills: '',
+      requiredSkills: '',
       location: '',
-      duration: '',
+      startDate: new Date().toISOString().split('T')[0],
+      endDate: new Date(new Date().setMonth(new Date().getMonth() + 3)).toISOString().split('T')[0],
       isPaid: true,
       compensation: '',
       applicationDeadline: new Date(new Date().setDate(new Date().getDate() + 30)).toISOString(),
@@ -111,7 +123,8 @@ export function InternshipForm({ internship }: InternshipFormProps) {
                 ...form.getValues(),
                 ...parsedData,
                 requirements: Array.isArray(parsedData.requirements) ? parsedData.requirements.join('\n') : (parsedData.requirements || ''),
-                skills: Array.isArray(parsedData.skills) ? parsedData.skills.join(', ') : (parsedData.skills || ''),
+                requiredSkills: Array.isArray(parsedData.requiredSkills) ? parsedData.requiredSkills.join(', ') : (parsedData.requiredSkills || ''),
+                responsibilities: Array.isArray(parsedData.responsibilities) ? parsedData.responsibilities.join('\n') : (parsedData.responsibilities || ''),
                 applicationDeadline: parsedData.applicationDeadline ? new Date(parsedData.applicationDeadline).toISOString() : form.getValues('applicationDeadline'),
             });
             
@@ -160,7 +173,8 @@ export function InternshipForm({ internship }: InternshipFormProps) {
     const processedPayload = {
       ...values,
       requirements: values.requirements.split('\n').filter(req => req.trim() !== ''),
-      skills: values.skills ? values.skills.split(',').map(skill => skill.trim()).filter(skill => skill !== '') : [],
+      responsibilities: values.responsibilities.split('\n').filter(res => res.trim() !== ''),
+      requiredSkills: values.requiredSkills.split(',').map(skill => skill.trim()).filter(skill => skill !== ''),
       companyName: companyProfile.companyName,
       companyLogoUrl: companyProfile.logoUrl || '',
       companyIndustry: companyProfile.industry || '',
@@ -276,20 +290,23 @@ export function InternshipForm({ internship }: InternshipFormProps) {
           />
           <FormField
               control={form.control}
-              name="internshipType"
+              name="employmentType"
               render={({ field }) => (
                   <FormItem>
-                  <FormLabel>Internship Type</FormLabel>
+                  <FormLabel>Employment Type</FormLabel>
                   <Select onValueChange={field.onChange} value={field.value} defaultValue={field.value}>
                       <FormControl>
                       <SelectTrigger>
-                          <SelectValue placeholder="Select internship type" />
+                          <SelectValue placeholder="Select employment type" />
                       </SelectTrigger>
                       </FormControl>
                       <SelectContent>
+                          <SelectItem value="Internship">Internship</SelectItem>
                           <SelectItem value="Full-time">Full-time</SelectItem>
                           <SelectItem value="Part-time">Part-time</SelectItem>
                           <SelectItem value="Contract">Contract</SelectItem>
+                          <SelectItem value="Remote">Remote</SelectItem>
+                          <SelectItem value="Hybrid">Hybrid</SelectItem>
                       </SelectContent>
                   </Select>
                   <FormMessage />
@@ -314,7 +331,7 @@ export function InternshipForm({ internship }: InternshipFormProps) {
             name="responsibilities"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Responsibilities (Optional)</FormLabel>
+                <FormLabel>Responsibilities</FormLabel>
                 <FormControl>
                   <Textarea placeholder="List the key duties and tasks for this role. One per line." className="min-h-[150px]" {...field} />
                 </FormControl>
@@ -339,10 +356,10 @@ export function InternshipForm({ internship }: InternshipFormProps) {
           />
           <FormField
             control={form.control}
-            name="skills"
+            name="requiredSkills"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Skills (Optional)</FormLabel>
+                <FormLabel>Required Skills</FormLabel>
                 <FormControl>
                   <Input placeholder="e.g. JavaScript, Figma, Project Management" {...field} />
                 </FormControl>
@@ -352,7 +369,7 @@ export function InternshipForm({ internship }: InternshipFormProps) {
             )}
           />
 
-          <div className="grid md:grid-cols-3 gap-8">
+          <div className="grid md:grid-cols-2 gap-8">
               <FormField
                 control={form.control}
                 name="location"
@@ -361,19 +378,6 @@ export function InternshipForm({ internship }: InternshipFormProps) {
                     <FormLabel>Location</FormLabel>
                     <FormControl>
                       <Input placeholder="e.g. Remote, New York, NY" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="duration"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Duration</FormLabel>
-                    <FormControl>
-                      <Input placeholder="e.g. 3 months, 10 weeks" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -416,6 +420,35 @@ export function InternshipForm({ internship }: InternshipFormProps) {
                         />
                       </PopoverContent>
                     </Popover>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+          </div>
+
+          <div className="grid md:grid-cols-2 gap-8">
+             <FormField
+                control={form.control}
+                name="startDate"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Start Date</FormLabel>
+                     <FormControl>
+                        <Input type="date" {...field} value={field.value ?? ''} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+               <FormField
+                control={form.control}
+                name="endDate"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>End Date</FormLabel>
+                     <FormControl>
+                        <Input type="date" {...field} value={field.value ?? ''} />
+                    </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -471,3 +504,5 @@ export function InternshipForm({ internship }: InternshipFormProps) {
     </div>
   );
 }
+
+    
