@@ -72,7 +72,7 @@ export function InternshipPdf({ internship }: { internship: InternshipPosting })
           </section>
         )}
 
-        {internship.requiredSkills.length > 0 && (
+        {internship.requiredSkills && internship.requiredSkills.length > 0 && (
           <section>
             <h2 className="font-headline text-xl font-semibold border-b border-gray-200 mb-4 pb-2 text-gray-700">Key Skills</h2>
             <div className="flex flex-wrap gap-2">
