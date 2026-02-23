@@ -151,7 +151,7 @@ export default function StudentProfileViewPage() {
                 </Button>
             </div>
             
-            <div ref={profileRef}>
+            <div ref={profileRef} className="p-4 sm:p-8 bg-white rounded-lg shadow-lg">
                 {/* Header Section */}
                 <header className="flex flex-col items-center gap-6 text-center sm:flex-row sm:text-left">
                     <Avatar className="h-24 w-24 border-4 border-primary">
