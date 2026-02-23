@@ -195,7 +195,7 @@ export function CompanySignupForm() {
                 <FormItem>
                   <FormLabel>Company name</FormLabel>
                   <FormControl>
-                    <Input placeholder="Innovate Corp." {...field} />
+                    <Input placeholder="e.g. BrighterMonday" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -208,7 +208,7 @@ export function CompanySignupForm() {
                 <FormItem>
                   <FormLabel>Your full name</FormLabel>
                   <FormControl>
-                    <Input placeholder="John Doe" {...field} />
+                    <Input placeholder="e.g. Jina Kamau" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -221,7 +221,7 @@ export function CompanySignupForm() {
                 <FormItem>
                   <FormLabel>Work Email</FormLabel>
                   <FormControl>
-                    <Input placeholder="john.doe@innovatecorp.com" {...field} />
+                    <Input placeholder="jina.kamau@example.com" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>

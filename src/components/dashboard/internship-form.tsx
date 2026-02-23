@@ -50,7 +50,7 @@ const formSchema = z.object({
     ctx.addIssue({
       code: z.ZodIssueCode.custom,
       path: ['compensation'],
-      message: 'Compensation details are required for paid internships (e.g., $20/hr, range).',
+      message: 'Compensation details are required for paid internships (e.g., KES 20,000/month).',
     });
   }
    if (new Date(data.startDate) >= new Date(data.endDate)) {
@@ -379,7 +379,7 @@ export function InternshipForm({ internship }: InternshipFormProps) {
                   <FormItem>
                     <FormLabel>Location</FormLabel>
                     <FormControl>
-                      <Input placeholder="e.g. Remote, New York, NY" {...field} />
+                      <Input placeholder="e.g. Remote, Nairobi" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -486,7 +486,7 @@ export function InternshipForm({ internship }: InternshipFormProps) {
                   <FormItem>
                       <FormLabel>Compensation Details</FormLabel>
                       <FormControl>
-                      <Input placeholder="e.g. $20/hour, $3000-$4000/month stipend" {...field} />
+                      <Input placeholder="e.g. KES 30,000/month stipend" {...field} />
                       </FormControl>
                       <FormDescription>
                       Provide details about the payment or range for this internship.

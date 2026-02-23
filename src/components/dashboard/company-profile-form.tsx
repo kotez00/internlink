@@ -321,7 +321,7 @@ export const CompanyProfileForm = forwardRef<CompanyProfileFormHandle, CompanyPr
                     <FormItem>
                     <FormLabel>Company Name</FormLabel>
                     <FormControl>
-                        <Input placeholder="Innovate Corp." {...field} />
+                        <Input placeholder="Safaricom PLC" {...field} />
                     </FormControl>
                     <FormMessage />
                     </FormItem>
@@ -334,7 +334,7 @@ export const CompanyProfileForm = forwardRef<CompanyProfileFormHandle, CompanyPr
                     <FormItem>
                     <FormLabel>Industry</FormLabel>
                     <FormControl>
-                        <Input placeholder="e.g. Technology" {...field} />
+                        <Input placeholder="e.g. Telecommunications" {...field} />
                     </FormControl>
                     <FormMessage />
                     </FormItem>
@@ -373,7 +373,7 @@ export const CompanyProfileForm = forwardRef<CompanyProfileFormHandle, CompanyPr
                     <FormItem>
                     <FormLabel>Website URL</FormLabel>
                     <FormControl>
-                        <Input placeholder="https://innovatecorp.com" {...field} />
+                        <Input placeholder="https://safaricom.co.ke" {...field} />
                     </FormControl>
                     <FormMessage />
                     </FormItem>
@@ -386,7 +386,7 @@ export const CompanyProfileForm = forwardRef<CompanyProfileFormHandle, CompanyPr
                         <FormItem>
                         <FormLabel>Headquarters</FormLabel>
                         <FormControl>
-                            <Input placeholder="e.g. San Francisco, CA" {...field} />
+                            <Input placeholder="e.g. Nairobi, Kenya" {...field} />
                         </FormControl>
                         <FormMessage />
                         </FormItem>
@@ -460,7 +460,7 @@ export const CompanyProfileForm = forwardRef<CompanyProfileFormHandle, CompanyPr
                         <FormItem>
                         <FormLabel>Public Contact Email</FormLabel>
                         <FormControl>
-                            <Input placeholder="hiring@innovatecorp.com" {...field} />
+                            <Input placeholder="careers@safaricom.co.ke" {...field} />
                         </FormControl>
                         <FormMessage />
                         </FormItem>
@@ -473,7 +473,7 @@ export const CompanyProfileForm = forwardRef<CompanyProfileFormHandle, CompanyPr
                         <FormItem>
                         <FormLabel>Public Contact Phone</FormLabel>
                         <FormControl>
-                            <Input placeholder="(123) 456-7890" {...field} />
+                            <Input placeholder="+254 722 000 000" {...field} />
                         </FormControl>
                         <FormMessage />
                         </FormItem>
@@ -486,5 +486,3 @@ export const CompanyProfileForm = forwardRef<CompanyProfileFormHandle, CompanyPr
   );
 });
 CompanyProfileForm.displayName = 'CompanyProfileForm';
-
-    
