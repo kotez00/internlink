@@ -85,17 +85,17 @@ service cloud.firestore {
 
     /**
      * @description Users can create, read, update, and delete their own user document.
-     *              Listing all users is strictly forbidden to prevent user enumeration.
+     *              Listing all users is strictly forbidden to prevent user enumeration, except for admins.
      *              Reading other user profiles is allowed for any signed-in user to facilitate features
-     *              like companies viewing applicant profiles.
+     *              like companies viewing applicant profiles. Admins can list all users.
      * @path        /users/{userId}
-     * @allow       (get) Any signed-in user. (create) An authenticated user creating their own document.
-     * @deny        (list) Any user trying to list all documents in the /users collection.
-     * @principle   Restricts access to a user's own data tree and enforces self-creation.
+     * @allow       (get) Any signed-in user. (list) Admins only. (create) An authenticated user creating their own document.
+     * @deny        (list) Any non-admin user trying to list all documents in the /users collection.
+     * @principle   Restricts access to a user's own data tree and enforces self-creation, with admin override for listing.
      */
     match /users/{userId} {
       allow get: if isSignedIn();
-      allow list: if false;
+      allow list: if isAdmin();
       allow create: if isOwner(userId) && request.resource.data.id == userId;
       allow update: if isExistingOwner(userId) && isImmutable('id');
       allow delete: if isExistingOwner(userId);
@@ -143,14 +143,13 @@ service cloud.firestore {
       }
 
       /**
-       * @description A user can manage all documents within their own company profile subcollection.
+       * @description A user can manage their own company profile. Admins can read any company profile.
        * @path        /users/{userId}/companyProfile/{profileId}
-       * @allow       (create) The owner of /users/{userId} creating their company profile.
-       * @deny        (get) A different user trying to read this profile.
-       * @principle   Enforces document ownership for all operations within a user's private data tree.
+       * @allow       (get) The owner or an admin. (create) The owner.
+       * @principle   Enforces document ownership for writes, allows admin reads.
        */
       match /companyProfile/{profileId} {
-        allow get, list: if isOwner(userId);
+        allow get, list: if isOwner(userId) || isAdmin();
         allow create: if isOwner(userId) && request.resource.data.userId == userId;
         allow update: if isExistingOwner(userId) && isImmutable('userId');
         allow delete: if isExistingOwner(userId);
@@ -226,5 +225,3 @@ service cloud.firestore {
     }
   }
 }
-
-    
