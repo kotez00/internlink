@@ -6,11 +6,9 @@ import { redirect } from 'next/navigation';
 import { Loader2 } from 'lucide-react';
 import { useEffect } from 'react';
 import Image from 'next/image';
-import { placeholderImages } from '@/lib/placeholder-images';
 
 export default function AdminLoginPage() {
   const { user, userProfile, isUserLoading, isProfileLoading } = useUser();
-  const adminBg = placeholderImages.find(p => p.id === 'admin-login-bg');
 
   useEffect(() => {
     if (!isUserLoading && !isProfileLoading && user && userProfile?.role === 'admin') {
@@ -30,16 +28,13 @@ export default function AdminLoginPage() {
 
   return (
     <div className="relative flex min-h-screen items-center justify-center p-4">
-      {adminBg && (
-         <Image
-            src={adminBg.imageUrl}
-            alt={adminBg.description}
-            layout="fill"
-            objectFit="cover"
-            className="-z-10"
-            data-ai-hint={adminBg.imageHint}
-        />
-      )}
+      <Image
+        src="/assets/adminbg.jpg"
+        alt="Industrial plant background"
+        fill
+        priority
+        className="object-cover -z-10"
+      />
       <div className="absolute inset-0 bg-black/50 -z-10" />
       <AdminLoginForm />
     </div>
