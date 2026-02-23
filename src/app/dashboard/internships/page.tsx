@@ -50,6 +50,20 @@ export default function InternshipsPage() {
         let results = internships;
 
         if (userProfile?.role === 'student') {
+            // Filter out internships where the application deadline has passed.
+            const today = new Date();
+            today.setHours(0, 0, 0, 0); // Set to start of day for comparison
+            
+            results = results.filter(internship => {
+                try {
+                    const deadline = new Date(internship.applicationDeadline);
+                    return deadline >= today;
+                } catch (e) {
+                    // If the date is invalid, filter it out
+                    return false;
+                }
+            });
+            
             if (searchQuery) {
                 results = results.filter(
                     (internship) =>

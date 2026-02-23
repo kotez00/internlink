@@ -14,6 +14,7 @@ import Link from 'next/link';
 import { format, isValid } from 'date-fns';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { useMemo } from 'react';
+import { DeleteInternshipDialog } from '@/components/dashboard/delete-internship-dialog';
 
 export default function InternshipDetailPage() {
   const params = useParams();
@@ -190,6 +191,7 @@ export default function InternshipDetailPage() {
                   Edit Internship
                 </Link>
               </Button>
+              <DeleteInternshipDialog internshipId={internship.id} internshipTitle={internship.title} />
             </div>
         )}
       </div>
