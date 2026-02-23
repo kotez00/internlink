@@ -8,9 +8,11 @@ import { InternshipsTable } from "@/components/dashboard/admin/internships-table
 import { Loader2 } from 'lucide-react';
 
 export default function AdminPage() {
-    const { user, userProfile, isUserLoading, isProfileLoading } = useUser();
+    const { user, isAdmin, isUserLoading, isAdminLoading } = useUser();
 
-    if (isUserLoading || (user && isProfileLoading)) {
+    const isLoading = isUserLoading || (user && isAdminLoading);
+
+    if (isLoading) {
         return (
             <div className="flex h-full items-center justify-center">
                 <Loader2 className="h-8 w-8 animate-spin" />
@@ -18,7 +20,7 @@ export default function AdminPage() {
         );
     }
     
-    if (!user || userProfile?.role !== 'admin') {
+    if (!user || !isAdmin) {
         redirect('/dashboard');
         return null;
     }

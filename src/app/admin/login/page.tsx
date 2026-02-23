@@ -8,17 +8,24 @@ import { useEffect } from 'react';
 import Image from 'next/image';
 
 export default function AdminLoginPage() {
-  const { user, userProfile, isUserLoading, isProfileLoading } = useUser();
+  const { user, isAdmin, isUserLoading, isAdminLoading } = useUser();
+
+  const isLoading = isUserLoading || isAdminLoading;
 
   useEffect(() => {
-    if (!isUserLoading && !isProfileLoading && user && userProfile?.role === 'admin') {
-      redirect('/dashboard/admin');
-    } else if (!isUserLoading && !isProfileLoading && user && userProfile?.role !== 'admin') {
-      redirect('/dashboard');
+    if (!isLoading) {
+      if (user && isAdmin) {
+        redirect('/dashboard/admin');
+      } else if (user && !isAdmin) {
+        // A non-admin user landed on the admin login page.
+        // Send them to their regular dashboard.
+        redirect('/dashboard');
+      }
     }
-  }, [user, userProfile, isUserLoading, isProfileLoading]);
+  }, [isLoading, user, isAdmin]);
 
-  if (isUserLoading || (user && isProfileLoading)) {
+  if (isLoading || user) {
+    // Show loader if we are checking auth/admin status, or if a user is logged in (while we redirect).
     return (
       <div className="flex h-screen w-full items-center justify-center bg-background">
         <Loader2 className="h-8 w-8 animate-spin" />
