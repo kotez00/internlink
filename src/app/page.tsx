@@ -85,11 +85,11 @@ export default function Home() {
                 </div>
               </div>
               <Image
-                src="/assets/graduated.png"
-                alt="A group of happy, graduating students"
+                src="/assets/internlink.png"
+                alt="InternLink Logo"
                 width={600}
                 height={400}
-                className="mx-auto aspect-video overflow-hidden rounded-xl object-cover sm:w-full lg:order-last"
+                className="mx-auto aspect-video overflow-hidden rounded-xl object-contain sm:w-full lg:order-last"
               />
             </div>
           </div>
