@@ -151,7 +151,7 @@ service cloud.firestore {
       match /companyProfile/{profileId} {
         allow get, list: if isOwner(userId) || isAdmin();
         allow create: if isOwner(userId) && request.resource.data.userId == userId;
-        allow update: if isExistingOwner(userId) && isImmutable('userId');
+        allow update: if isImmutable('userId') && ((isExistingOwner(userId) && request.resource.data.isVerified == resource.data.isVerified) || isAdmin());
         allow delete: if isExistingOwner(userId);
       }
       
@@ -225,3 +225,4 @@ service cloud.firestore {
     }
   }
 }
+

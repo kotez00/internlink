@@ -66,6 +66,7 @@ export type CompanyProfile = {
   foundedDate?: string;
   missionStatement?: string;
   cultureDescription?: string;
+  isVerified?: boolean;
   createdAt: string;
   updatedAt: string;
 };
