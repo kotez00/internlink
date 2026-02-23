@@ -35,6 +35,12 @@
       "description": "Logo for Quantum Computing Inc.",
       "imageUrl": "https://picsum.photos/seed/6/200/200",
       "imageHint": "quantum logo"
+    },
+    {
+      "id": "admin-login-bg",
+      "description": "An industrial plant at dusk, used for the admin login screen background.",
+      "imageUrl": "https://images.unsplash.com/photo-1565251439399-650a3118f673?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw1fHxpbmR1c3RyaWFsJTIwcGxhbnR8ZW58MHx8fHwxNzcyMjIzMTU3fDA&ixlib=rb-4.1.0&q=80&w=1920",
+      "imageHint": "industrial plant"
     }
   ]
 }

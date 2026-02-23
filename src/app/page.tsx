@@ -157,7 +157,7 @@ export default function Home() {
           <Link href="#" className="text-xs hover:underline underline-offset-4" prefetch={false}>
             Privacy
           </Link>
-          <Link href="/dashboard/admin" className="text-xs hover:underline underline-offset-4" prefetch={false}>
+          <Link href="/admin/login" className="text-xs hover:underline underline-offset-4" prefetch={false}>
             Admin Portal
           </Link>
         </nav>
