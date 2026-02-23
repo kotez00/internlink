@@ -5,7 +5,7 @@ import { useUser, useDoc, useFirestore } from '@/firebase';
 import { redirect, useParams } from 'next/navigation';
 import { InternshipPosting } from '@/lib/types';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { MapPin, Briefcase, Clock, Building, Globe, Loader2, Users, DollarSign, Calendar, AlertTriangle, ArrowRight } from 'lucide-react';
+import { MapPin, Briefcase, Clock, Building, Globe, Loader2, Users, DollarSign, Calendar, AlertTriangle, ArrowRight, Download } from 'lucide-react';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { SmartMatchCard } from '@/components/dashboard/smart-match-card';
@@ -14,8 +14,13 @@ import { doc } from 'firebase/firestore';
 import Link from 'next/link';
 import { format, isValid } from 'date-fns';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { useMemo } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { DeleteInternshipDialog } from '@/components/dashboard/delete-internship-dialog';
+import jsPDF from 'jspdf';
+import html2canvas from 'html2canvas';
+import { useToast } from '@/hooks/use-toast';
+import { InternshipPdf } from '@/components/dashboard/internship-pdf';
+
 
 export default function InternshipDetailPage() {
   const params = useParams();
@@ -30,6 +35,48 @@ export default function InternshipDetailPage() {
   );
   
   const { data: internship, isLoading: isInternshipLoading, error: internshipError } = useDoc<InternshipPosting>(internshipRef);
+
+  const { toast } = useToast();
+  const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
+  const pdfRef = useRef<HTMLDivElement>(null);
+
+  const handleDownloadPdf = async () => {
+    const input = pdfRef.current;
+    if (!input || !internship) {
+        toast({
+            variant: 'destructive',
+            title: 'PDF Generation Failed',
+            description: 'Could not find the content to generate the PDF.',
+        });
+        return;
+    }
+
+    setIsGeneratingPdf(true);
+    try {
+        const canvas = await html2canvas(input, {
+            scale: 2, // Higher resolution
+            useCORS: true,
+        });
+        const imgData = canvas.toDataURL('image/png');
+        const pdf = new jsPDF('p', 'mm', 'a4');
+        const pdfWidth = pdf.internal.pageSize.getWidth();
+        const imgProps = pdf.getImageProperties(imgData);
+        const pdfHeight = (imgProps.height * pdfWidth) / imgProps.width;
+        
+        pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
+        pdf.save(`${internship.title.replace(/ /g, '_')}_Opportunity.pdf`);
+    } catch (error) {
+        console.error("Could not generate PDF:", error);
+        toast({
+            variant: 'destructive',
+            title: 'PDF Generation Failed',
+            description: 'An error occurred while creating the PDF for this opportunity.',
+        });
+    } finally {
+        setIsGeneratingPdf(false);
+    }
+  };
+
 
   const isLoading = isUserLoading || isProfileLoading || isInternshipLoading;
 
@@ -169,6 +216,18 @@ export default function InternshipDetailPage() {
             }
         </Card>
 
+        <Card>
+            <CardContent className="p-4">
+                <Button onClick={handleDownloadPdf} disabled={isGeneratingPdf} variant="outline" className="w-full">
+                    {isGeneratingPdf ? (
+                        <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Generating...</>
+                    ) : (
+                        <><Download className="mr-2 h-4 w-4" /> Download as PDF</>
+                    )}
+                </Button>
+            </CardContent>
+        </Card>
+
         {userProfile?.role === 'student' && <SmartMatchCard internshipId={internship.id} />}
         
         {userProfile?.role === 'student' && (
@@ -195,6 +254,11 @@ export default function InternshipDetailPage() {
               <DeleteInternshipDialog internshipId={internship.id} internshipTitle={internship.title} />
             </div>
         )}
+      </div>
+      <div style={{ position: 'absolute', left: '-9999px', width: '800px', backgroundColor: 'white' }}>
+          <div ref={pdfRef}>
+              <InternshipPdf internship={internship} />
+          </div>
       </div>
     </div>
   );
