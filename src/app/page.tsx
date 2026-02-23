@@ -1,4 +1,3 @@
-
 'use client';
 
 import Image from 'next/image';
@@ -7,7 +6,6 @@ import { ArrowRight, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Header } from '@/components/layout/header';
-import { placeholderImages } from '@/lib/placeholder-images';
 import { useUser } from '@/firebase';
 import { redirect } from 'next/navigation';
 import { useEffect } from 'react';
@@ -56,8 +54,6 @@ export default function Home() {
     );
   }
 
-  const heroImage = placeholderImages.find((img) => img.id === 'hero-students');
-
   return (
     <div className="flex min-h-screen flex-col">
       <Header />
@@ -88,16 +84,13 @@ export default function Home() {
                   </Button>
                 </div>
               </div>
-              {heroImage && (
-                <Image
-                  src={heroImage.imageUrl}
-                  alt={heroImage.description}
-                  width={600}
-                  height={400}
-                  className="mx-auto aspect-video overflow-hidden rounded-xl object-cover sm:w-full lg:order-last"
-                  data-ai-hint={heroImage.imageHint}
-                />
-              )}
+              <Image
+                src="/assets/graduated.png"
+                alt="A group of happy, graduating students"
+                width={600}
+                height={400}
+                className="mx-auto aspect-video overflow-hidden rounded-xl object-cover sm:w-full lg:order-last"
+              />
             </div>
           </div>
         </section>
