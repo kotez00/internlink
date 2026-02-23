@@ -10,7 +10,7 @@ import Image from 'next/image';
 export default function AdminLoginPage() {
   const { user, isAdmin, isUserLoading, isAdminLoading } = useUser();
 
-  const isLoading = isUserLoading || isAdminLoading;
+  const isLoading = isUserLoading || (user && isAdminLoading);
 
   useEffect(() => {
     if (!isLoading) {
@@ -24,8 +24,17 @@ export default function AdminLoginPage() {
     }
   }, [isLoading, user, isAdmin]);
 
-  if (isLoading || user) {
+  if (isLoading || (user && !isAdmin)) {
     // Show loader if we are checking auth/admin status, or if a user is logged in (while we redirect).
+    return (
+      <div className="flex h-screen w-full items-center justify-center bg-background">
+        <Loader2 className="h-8 w-8 animate-spin" />
+      </div>
+    );
+  }
+  
+  if (user && isAdmin) {
+    redirect('/dashboard/admin');
     return (
       <div className="flex h-screen w-full items-center justify-center bg-background">
         <Loader2 className="h-8 w-8 animate-spin" />

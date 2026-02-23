@@ -76,11 +76,16 @@ service cloud.firestore {
 
     /**
      * @description The admins collection is the source of truth for admin privileges.
-     *              It should be managed manually from the Firebase Console. Only other admins can read it.
      * @path /admins/{userId}
      */
     match /admins/{userId} {
-      allow read, write: if isAdmin();
+      // Allow any signed-in user to check if a specific user's admin document exists.
+      // This is crucial for the client-side useUser hook to determine admin status.
+      allow get: if isSignedIn();
+
+      // Only allow existing admins to list all admins or write to the collection.
+      // This secures the admin management process.
+      allow list, write: if isAdmin();
     }
 
 
