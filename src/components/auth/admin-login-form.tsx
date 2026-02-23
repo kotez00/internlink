@@ -50,10 +50,11 @@ export function AdminLoginForm() {
       const userCredential = await signInWithEmailAndPassword(auth, values.email, values.password);
       const user = userCredential.user;
 
-      const userDocRef = doc(firestore, 'users', user.uid);
-      const userDoc = await getDoc(userDocRef);
+      // Check for admin privileges in the 'admins' collection
+      const adminRef = doc(firestore, 'admins', user.uid);
+      const adminDoc = await getDoc(adminRef);
 
-      if (!userDoc.exists() || (userDoc.data() as User).role !== 'admin') {
+      if (!adminDoc.exists()) {
         await signOut(auth);
         toast({
             variant: 'destructive',
@@ -62,12 +63,16 @@ export function AdminLoginForm() {
         });
         return;
       }
-      const userProfile = userDoc.data() as User;
       
+      // Fetch user profile for welcome message
+      const userDocRef = doc(firestore, 'users', user.uid);
+      const userDoc = await getDoc(userDocRef);
+      const userName = userDoc.exists() ? (userDoc.data() as User).name.split(' ')[0] : 'Admin';
+
       toast({
         variant: 'success',
         title: 'Login Successful',
-        description: `Welcome back, ${userProfile.name.split(' ')[0]}!`,
+        description: `Welcome back, ${userName}!`,
       });
 
       router.push('/dashboard/admin');

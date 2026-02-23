@@ -2,28 +2,22 @@
  * # Firestore Security Rules
  *
  * Core Philosophy
- * This ruleset enforces a strict user-ownership model combined with role-based access for specific scenarios. The primary goal is to ensure that users can only access and manage their own data, while designated data collections are either publicly readable or shared between specific parties (like a student and a company). Administrative functions are controlled by a designated `admin` role on the user document.
+ * This ruleset enforces a strict user-ownership model combined with role-based access for specific scenarios. The primary goal is to ensure that users can only access and manage their own data, while designated data collections are either publicly readable or shared between specific parties (like a student and a company). Administrative functions are controlled by checking for a user's existence in a dedicated `admins` collection.
  *
- * Data Structure
- * - /users/{userId}: All private, user-specific data is nested under this path. This includes profiles, education, and experience, ensuring that access can be controlled by the user's unique ID.
- * - /internship_postings: A top-level collection for internship postings. This data is designed to be publicly browsable.
- * - /internship_applications: A top-level collection for job applications, which are semi-private documents shared between the applicant and the company.
+ * Data Structure & Admin Model
+ * - /admins/{userId}: The existence of a document here, where {userId} is the user's UID, grants that user admin privileges. This is the source of truth for admin status.
+ * - /users/{userId}: All private, user-specific data is nested under this path.
+ * - /internship_postings: A top-level collection for internship postings.
+ * - /internship_applications: A top-level collection for job applications.
  *
  * Key Security Decisions
- * - Default Deny: All paths are closed by default. Access is only granted through explicit allow statements.
- * - User Scoping: All data within the /users/{userId} tree is strictly limited to the authenticated owner. User enumeration is prevented by disallowing list operations on the top-level /users collection, except for admins.
- * - Public Reads, Restricted Writes: The /internship_postings collection is readable by anyone but can only be modified by the company user who created the posting.
- * - Shared Access: The /internship_applications collection uses a shared access model where both the student applicant and the company can read the document, but write permissions are granular (e.g., only the student can withdraw the application).
- * - Admin Roles: Administrative access is determined by checking the `role` field on a user's document. This is less performant than a dedicated roles collection but simpler to manage.
+ * - Default Deny: All paths are closed by default. Access is granted only through explicit allow statements.
+ * - Admin via `exists()`: The `isAdmin()` function uses an efficient `exists()` call on the `/admins` collection. This avoids recursive `get()` calls, which are disallowed when securing the `/users` collection.
+ * - User Scoping: All data within the /users/{userId} tree is strictly limited to the authenticated owner, with admins having override access.
  *
  * Denormalization for Authorization
- * These rules rely on a critical denormalization strategy to ensure security rules are fast and efficient, avoiding slow and costly get() calls wherever possible.
- * - Internships: Each document in /internship_postings must contain a companyProfileId field, storing the UID of the user who posted it. This allows rules to verify ownership for write operations without looking up the company profile.
- * - Applications: Each document in /internship_applications must contain both a studentUserId and a companyUserId. This allows the rules to grant access to both relevant parties directly from the document itself.
- *
- * Structural Segregation
- * - Private Data: All user-specific profile data (student, company, education, experience) is segregated into a user-owned subcollection tree under /users/{userId}.
- * - Public Data: Publicly listable internship postings are in their own top-level /internship_postings collection, which allows for broad list permissions without exposing private data.
+ * - Internships: Each document in /internship_postings must contain a companyProfileId field (the poster's UID) to verify ownership for writes without `get()` calls.
+ * - Applications: Each document in /internship_applications must contain both a studentUserId and a companyUserId to grant access to both parties directly from the document itself.
  */
 rules_version = '2';
 service cloud.firestore {
@@ -42,7 +36,6 @@ service cloud.firestore {
 
     /**
      * Checks if the currently authenticated user's UID matches the provided userId.
-     * This is the primary function for verifying resource ownership.
      */
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
@@ -50,7 +43,6 @@ service cloud.firestore {
 
     /**
      * Checks for ownership on an existing document. Used for update and delete.
-     * Prevents operations on non-existent documents.
      */
     function isExistingOwner(userId) {
       return isOwner(userId) && resource != null;
@@ -64,11 +56,11 @@ service cloud.firestore {
     }
 
     /**
-     * Checks if the user has an admin role by reading their user profile document.
-     * This is used for admin-only operations.
+     * Checks if the user has an admin role by verifying their existence
+     * in the /admins collection. This is fast and non-recursive.
      */
     function isAdmin() {
-      return isSignedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+      return isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
     }
 
     /**
@@ -78,20 +70,28 @@ service cloud.firestore {
       return isOwner(resource.data.studentUserId) || isOwner(resource.data.companyUserId);
     }
 
+    // --------------------------------
+    // Admin Collections
+    // --------------------------------
+
+    /**
+     * @description The admins collection is the source of truth for admin privileges.
+     *              It should be managed manually from the Firebase Console. Only other admins can read it.
+     * @path /admins/{userId}
+     */
+    match /admins/{userId} {
+      allow read, write: if isAdmin();
+    }
+
 
     // --------------------------------
     // User Data Collections
     // --------------------------------
 
     /**
-     * @description Users can create, read, update, and delete their own user document.
-     *              Listing all users is strictly forbidden to prevent user enumeration, except for admins.
-     *              Reading other user profiles is allowed for any signed-in user to facilitate features
-     *              like companies viewing applicant profiles. Admins can list all users.
+     * @description Users can create/read/update/delete their own user document. Admins have full access.
+     *              Any signed-in user can read another user's profile to facilitate features like companies viewing applicants.
      * @path        /users/{userId}
-     * @allow       (get) Any signed-in user. (list) Admins only. (create) An authenticated user creating their own document.
-     * @deny        (list) Any non-admin user trying to list all documents in the /users collection.
-     * @principle   Restricts access to a user's own data tree and enforces self-creation, with admin override for listing.
      */
     match /users/{userId} {
       allow get: if isSignedIn();
@@ -102,65 +102,47 @@ service cloud.firestore {
 
       /**
        * @description A user can manage all documents within their own student profile subcollection.
-       *              Other signed-in users can read profiles.
+       *              Other signed-in users can read profiles (e.g., a company viewing an applicant). Admins have full access.
        * @path        /users/{userId}/studentProfile/{profileId}
-       * @allow       (get, list) Any signed-in user. (create) The owner of /users/{userId}.
-       * @principle   Enforces document ownership for write operations within a user's private data tree.
        */
       match /studentProfile/{profileId} {
         allow get, list: if isSignedIn();
         allow create: if isOwner(userId) && request.resource.data.userId == userId;
-        allow update: if isExistingOwner(userId) && isImmutable('userId');
-        allow delete: if isExistingOwner(userId);
+        allow update: if (isExistingOwner(userId) && isImmutable('userId')) || isAdmin();
+        allow delete: if isExistingOwner(userId) || isAdmin();
 
         /**
-         * @description A user can manage their own education history entries.
+         * @description A user can manage their own education history entries. Admins can also manage them.
          * @path        /users/{userId}/studentProfile/{profileId}/education/{educationId}
-         * @allow       (create, update, delete) The user associated with {userId} managing their education.
-         * @deny        (get) Any other user trying to read this data.
-         * @principle   Inherits ownership from the parent user document.
          */
         match /education/{educationId} {
-          allow get, list: if isOwner(userId);
-          allow create: if isOwner(userId);
-          allow update: if isExistingOwner(userId);
-          allow delete: if isExistingOwner(userId);
+          allow read, write: if isOwner(userId) || isAdmin();
         }
 
         /**
-         * @description A user can manage their own work experience entries.
+         * @description A user can manage their own work experience entries. Admins can also manage them.
          * @path        /users/{userId}/studentProfile/{profileId}/experience/{experienceId}
-         * @allow       (create, update, delete) The user associated with {userId} managing their experience.
-         * @deny        (get) Any other user trying to read this data.
-         * @principle   Inherits ownership from the parent user document.
          */
         match /experience/{experienceId} {
-          allow get, list: if isOwner(userId);
-          allow create: if isOwner(userId);
-          allow update: if isExistingOwner(userId);
-          allow delete: if isExistingOwner(userId);
+          allow read, write: if isOwner(userId) || isAdmin();
         }
       }
 
       /**
-       * @description A user can manage their own company profile. Admins can read any company profile.
+       * @description A user can manage their own company profile. Admins have full access.
+       *              The isVerified flag can only be changed by an admin.
        * @path        /users/{userId}/companyProfile/{profileId}
-       * @allow       (get) The owner or an admin. (create) The owner.
-       * @principle   Enforces document ownership for writes, allows admin reads.
        */
       match /companyProfile/{profileId} {
         allow get, list: if isOwner(userId) || isAdmin();
         allow create: if isOwner(userId) && request.resource.data.userId == userId;
-        allow update: if isImmutable('userId') && ((isExistingOwner(userId) && request.resource.data.isVerified == resource.data.isVerified) || isAdmin());
+        allow update: if (isImmutable('userId') && ((isExistingOwner(userId) && request.resource.data.isVerified == resource.data.isVerified) || isAdmin()));
         allow delete: if isExistingOwner(userId) || isAdmin();
       }
       
       /**
        * @description A user can read or update their own notifications. Notifications are created by other services/users.
        * @path        /users/{userId}/notifications/{notificationId}
-       * @allow       (read, update) The user associated with {userId}.
-       * @deny        (delete) Users cannot delete notifications.
-       * @principle   Restricted write access for system-generated data.
        */
       match /notifications/{notificationId} {
         allow read: if isOwner(userId);
@@ -177,11 +159,8 @@ service cloud.firestore {
 
     /**
      * @description Internships are public to read for any signed-in user.
-     *              However, only the authenticated company user who owns the internship can create, update, or delete it. Admins can update or delete any posting.
+     *              Only the company user who owns the internship or an admin can create, update, or delete it.
      * @path        /internship_postings/{internshipId}
-     * @allow       (get, list) Any signed-in user can view internships.
-     * @deny        (update) A user trying to modify an internship they did not create.
-     * @principle   Public Read with Owner-Only Writes, relies on a denormalized companyProfileId field on the document.
      */
     match /internship_postings/{internshipId} {
       allow get, list: if isSignedIn();
@@ -193,11 +172,7 @@ service cloud.firestore {
     /**
      * @description Applications can be read by the student who applied and the company who posted the internship.
      *              Only the student can create or delete (withdraw) an application. Updates are allowed by either party.
-     *              Listing is permitted for signed-in users, who must use queries to scope results correctly.
      * @path        /internship_applications/{applicationId}
-     * @allow       (get) The student applicant (studentUserId) or the company recruiter (companyUserId).
-     * @deny        (get) Any other authenticated user.
-     * @principle   Shared Access (Closed Collaborators), relies on denormalized studentUserId and companyUserId fields.
      */
     match /internship_applications/{applicationId} {
       allow get: if isSignedIn() && isPartyToApplication();
