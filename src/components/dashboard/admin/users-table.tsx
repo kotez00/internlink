@@ -233,13 +233,20 @@ export function UsersTable() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {users?.map((user) => (
-              <UserTableRow key={user.id} user={user} />
-            ))}
+            {users && users.length > 0 ? (
+                users.map((user) => (
+                    <UserTableRow key={user.id} user={user} />
+                ))
+            ) : (
+                <TableRow>
+                    <TableCell colSpan={5} className="h-24 text-center">
+                        No users found.
+                    </TableCell>
+                </TableRow>
+            )}
           </TableBody>
         </Table>
       </CardContent>
     </Card>
   )
 }
-

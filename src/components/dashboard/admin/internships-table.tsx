@@ -162,26 +162,34 @@ export function InternshipsTable() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {internships?.map((internship) => (
-              <TableRow key={internship.id}>
-                <TableCell className="font-medium">{internship.title}</TableCell>
-                <TableCell><CompanyName companyId={internship.companyProfileId} /></TableCell>
-                <TableCell>
-                    <Badge variant="outline" className={cn(
-                        'capitalize',
-                        internship.status === 'open' && 'bg-green-100 text-green-800 border-green-200 dark:bg-green-900/50 dark:text-green-300 dark:border-green-700',
-                        internship.status === 'closed' && 'bg-red-100 text-red-800 border-red-200 dark:bg-red-900/50 dark:text-red-300 dark:border-red-700',
-                        internship.status === 'filled' && 'bg-blue-100 text-blue-800 border-blue-200 dark:bg-blue-900/50 dark:text-blue-300 dark:border-blue-700'
-                    )}>
-                        {internship.status}
-                    </Badge>
-                </TableCell>
-                <TableCell>{new Date(internship.postedDate).toLocaleDateString()}</TableCell>
-                <TableCell>
-                  <InternshipActions internship={internship} />
-                </TableCell>
-              </TableRow>
-            ))}
+            {internships && internships.length > 0 ? (
+                internships.map((internship) => (
+                    <TableRow key={internship.id}>
+                        <TableCell className="font-medium">{internship.title}</TableCell>
+                        <TableCell><CompanyName companyId={internship.companyProfileId} /></TableCell>
+                        <TableCell>
+                            <Badge variant="outline" className={cn(
+                                'capitalize',
+                                internship.status === 'open' && 'bg-green-100 text-green-800 border-green-200 dark:bg-green-900/50 dark:text-green-300 dark:border-green-700',
+                                internship.status === 'closed' && 'bg-red-100 text-red-800 border-red-200 dark:bg-red-900/50 dark:text-red-300 dark:border-red-700',
+                                internship.status === 'filled' && 'bg-blue-100 text-blue-800 border-blue-200 dark:bg-blue-900/50 dark:text-blue-300 dark:border-blue-700'
+                            )}>
+                                {internship.status}
+                            </Badge>
+                        </TableCell>
+                        <TableCell>{new Date(internship.postedDate).toLocaleDateString()}</TableCell>
+                        <TableCell>
+                        <InternshipActions internship={internship} />
+                        </TableCell>
+                    </TableRow>
+                ))
+            ) : (
+                <TableRow>
+                    <TableCell colSpan={5} className="h-24 text-center">
+                        No internships found.
+                    </TableCell>
+                </TableRow>
+            )}
           </TableBody>
         </Table>
       </CardContent>

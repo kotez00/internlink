@@ -97,8 +97,8 @@ service cloud.firestore {
       allow get: if isSignedIn();
       allow list: if isAdmin();
       allow create: if isOwner(userId) && request.resource.data.id == userId;
-      allow update: if isExistingOwner(userId) && isImmutable('id');
-      allow delete: if isExistingOwner(userId);
+      allow update: if (isExistingOwner(userId) && isImmutable('id')) || isAdmin();
+      allow delete: if isExistingOwner(userId) || isAdmin();
 
       /**
        * @description A user can manage all documents within their own student profile subcollection.
@@ -152,7 +152,7 @@ service cloud.firestore {
         allow get, list: if isOwner(userId) || isAdmin();
         allow create: if isOwner(userId) && request.resource.data.userId == userId;
         allow update: if isImmutable('userId') && ((isExistingOwner(userId) && request.resource.data.isVerified == resource.data.isVerified) || isAdmin());
-        allow delete: if isExistingOwner(userId);
+        allow delete: if isExistingOwner(userId) || isAdmin();
       }
       
       /**
@@ -177,7 +177,7 @@ service cloud.firestore {
 
     /**
      * @description Internships are public to read for any signed-in user.
-     *              However, only the authenticated company user who owns the internship can create, update, or delete it.
+     *              However, only the authenticated company user who owns the internship can create, update, or delete it. Admins can update or delete any posting.
      * @path        /internship_postings/{internshipId}
      * @allow       (get, list) Any signed-in user can view internships.
      * @deny        (update) A user trying to modify an internship they did not create.
@@ -186,8 +186,8 @@ service cloud.firestore {
     match /internship_postings/{internshipId} {
       allow get, list: if isSignedIn();
       allow create: if isSignedIn() && request.resource.data.companyProfileId == request.auth.uid;
-      allow update: if resource != null && isOwner(resource.data.companyProfileId) && isImmutable('companyProfileId');
-      allow delete: if resource != null && isOwner(resource.data.companyProfileId);
+      allow update: if (resource != null && isOwner(resource.data.companyProfileId) && isImmutable('companyProfileId')) || isAdmin();
+      allow delete: if (resource != null && isOwner(resource.data.companyProfileId)) || isAdmin();
     }
 
     /**
@@ -225,4 +225,3 @@ service cloud.firestore {
     }
   }
 }
-
