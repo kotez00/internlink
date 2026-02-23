@@ -2,23 +2,22 @@
  * # Firestore Security Rules
  *
  * Core Philosophy
- * This ruleset enforces a strict user-ownership model combined with role-based access for specific scenarios. The primary goal is to ensure that users can only access and manage their own data, while designated data collections are either publicly readable or shared between specific parties (like a student and a company). Administrative functions are controlled by a dedicated roles collection.
+ * This ruleset enforces a strict user-ownership model combined with role-based access for specific scenarios. The primary goal is to ensure that users can only access and manage their own data, while designated data collections are either publicly readable or shared between specific parties (like a student and a company). Administrative functions are controlled by a designated `admin` role on the user document.
  *
  * Data Structure
  * - /users/{userId}: All private, user-specific data is nested under this path. This includes profiles, education, and experience, ensuring that access can be controlled by the user's unique ID.
  * - /internship_postings: A top-level collection for internship postings. This data is designed to be publicly browsable.
  * - /internship_applications: A top-level collection for job applications, which are semi-private documents shared between the applicant and the company.
- * - /admin_roles: A secure, server-side-managed collection that grants administrative privileges based on document existence.
  *
  * Key Security Decisions
  * - Default Deny: All paths are closed by default. Access is only granted through explicit allow statements.
- * - User Scoping: All data within the /users/{userId} tree is strictly limited to the authenticated owner. User enumeration is prevented by disallowing list operations on the top-level /users collection.
+ * - User Scoping: All data within the /users/{userId} tree is strictly limited to the authenticated owner. User enumeration is prevented by disallowing list operations on the top-level /users collection, except for admins.
  * - Public Reads, Restricted Writes: The /internship_postings collection is readable by anyone but can only be modified by the company user who created the posting.
  * - Shared Access: The /internship_applications collection uses a shared access model where both the student applicant and the company can read the document, but write permissions are granular (e.g., only the student can withdraw the application).
- * - Admin Roles: Administrative access is determined by checking for the existence of a document in the /admin_roles collection, which is not client-writable. This is a secure and performant pattern.
+ * - Admin Roles: Administrative access is determined by checking the `role` field on a user's document. This is less performant than a dedicated roles collection but simpler to manage.
  *
  * Denormalization for Authorization
- * These rules rely on a critical denormalization strategy to ensure security rules are fast and efficient, avoiding slow and costly get() calls.
+ * These rules rely on a critical denormalization strategy to ensure security rules are fast and efficient, avoiding slow and costly get() calls wherever possible.
  * - Internships: Each document in /internship_postings must contain a companyProfileId field, storing the UID of the user who posted it. This allows rules to verify ownership for write operations without looking up the company profile.
  * - Applications: Each document in /internship_applications must contain both a studentUserId and a companyUserId. This allows the rules to grant access to both relevant parties directly from the document itself.
  *
@@ -65,10 +64,11 @@ service cloud.firestore {
     }
 
     /**
-     * Checks if the user has an admin role document.
+     * Checks if the user has an admin role by reading their user profile document.
+     * This is used for admin-only operations.
      */
     function isAdmin() {
-      return exists(/databases/$(database)/documents/admin_roles/$(request.auth.uid));
+      return isSignedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
     }
 
     /**
@@ -205,23 +205,6 @@ service cloud.firestore {
       allow create: if isSignedIn() && request.resource.data.studentUserId == request.auth.uid;
       allow update: if resource != null && isPartyToApplication() && isImmutable('studentUserId') && isImmutable('companyUserId') && isImmutable('internshipPostingId');
       allow delete: if resource != null && isOwner(resource.data.studentUserId);
-    }
-
-
-    // --------------------------------
-    // Admin Collections
-    // --------------------------------
-
-    /**
-     * @description The admin_roles collection is used as a lookup for granting admin privileges.
-     *              It is not readable or writable by any client. The isAdmin() function uses exists() for checks.
-     * @path        /admin_roles/{userId}
-     * @allow       (all) No client operations are permitted.
-     * @deny        (get, list, create, update, delete) All users, including admins. This collection is managed server-side.
-     * @principle   Secure Role Management. Client-side rules cannot grant privileges, only check them.
-     */
-    match /admin_roles/{userId} {
-      allow read, write: if false;
     }
   }
 }
