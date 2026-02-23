@@ -14,6 +14,7 @@ import {
   Users,
   Bell,
   LogOut,
+  BarChart,
 } from 'lucide-react';
 import { User } from '@/lib/types';
 import { Logo } from '../logo';
@@ -38,6 +39,7 @@ const companyNavItems = [
   { name: 'Dashboard', href: '/dashboard', icon: Home },
   { name: 'My Postings', href: '/dashboard/internships', icon: Briefcase },
   { name: 'Applicants', href: '/dashboard/applicants', icon: Users },
+  { name: 'Reports', href: '/dashboard/reports', icon: BarChart },
   { name: 'Notifications', href: '/dashboard/notifications', icon: Bell },
   { name: 'Company Profile', href: '/dashboard/profile', icon: Building },
 ];

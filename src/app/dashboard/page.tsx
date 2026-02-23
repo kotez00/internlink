@@ -1,4 +1,3 @@
-
 'use client';
 import { useUser, useCollection, useDoc } from '@/firebase';
 import { redirect } from 'next/navigation';
@@ -10,8 +9,6 @@ import { doc, collection, query, where } from 'firebase/firestore';
 import { StudentProfile, CompanyProfile, InternshipApplication, InternshipPosting } from '@/lib/types';
 import { StatCard } from '@/components/dashboard/stat-card';
 import { useMemo } from 'react';
-import { ApplicationStatusChart } from '@/components/dashboard/company/application-status-chart';
-import { ApplicationsOverTimeChart } from '@/components/dashboard/company/applications-over-time-chart';
 import { useFirestore } from '@/firebase';
 
 export default function DashboardPage() {
@@ -47,30 +44,6 @@ export default function DashboardPage() {
 
   const isLoading = isUserLoading || isProfileLoading || isStudentProfileLoading || isCompanyProfileLoading || isLoadingStudentApps || isLoadingCompanyPostings || isLoadingCompanyApps;
   
-  const applicationStatusData = useMemo(() => {
-    if (!companyApplications) return [];
-    
-    const statusCounts: Record<InternshipApplication['status'], number> = {
-      submitted: 0,
-      reviewed: 0,
-      shortlisted: 0,
-      accepted: 0,
-      rejected: 0,
-    };
-
-    companyApplications.forEach(app => {
-      if (app.status in statusCounts) {
-        statusCounts[app.status]++;
-      }
-    });
-
-    const orderedStatuses: InternshipApplication['status'][] = ['submitted', 'reviewed', 'shortlisted', 'accepted', 'rejected'];
-
-    return orderedStatuses.map(status => ({
-        name: status.charAt(0).toUpperCase() + status.slice(1),
-        count: statusCounts[status],
-    }));
-  }, [companyApplications]);
 
   if (isLoading) {
     return <div className="flex h-full items-center justify-center"><Loader2 className="animate-spin" /></div>;
@@ -134,28 +107,6 @@ export default function DashboardPage() {
         )}
       </div>
 
-      {userProfile.role === 'company' && companyApplications && companyApplications.length > 0 && (
-          <div className="grid gap-6 lg:grid-cols-2">
-            <Card>
-                <CardHeader>
-                    <CardTitle>Application Funnel</CardTitle>
-                    <CardDescription>A breakdown of applicant statuses across all your postings.</CardDescription>
-                </CardHeader>
-                <CardContent className="pl-2">
-                    <ApplicationStatusChart data={applicationStatusData} />
-                </CardContent>
-            </Card>
-            <Card>
-                <CardHeader>
-                    <CardTitle>Application Activity</CardTitle>
-                    <CardDescription>A summary of incoming applications over time.</CardDescription>
-                </CardHeader>
-                <CardContent className="pl-2">
-                    <ApplicationsOverTimeChart applications={companyApplications} />
-                </CardContent>
-            </Card>
-          </div>
-      )}
       
       {isStudentProfileIncomplete && (
         <Card className="bg-amber-50 border-amber-200 dark:bg-amber-950 dark:border-amber-800">
