@@ -74,7 +74,7 @@ export type InternshipPosting = {
   id: string;
   companyProfileId: string;
   title: string;
-  employmentType: 'Full-time' | 'Part-time' | 'Contract' | 'Internship' | 'Remote' | 'Hybrid';
+  employmentType: 'Full-time' | 'Part-time' | 'Contract' | 'Internship' | 'Attachment' | 'Remote' | 'Hybrid';
   description: string;
   requirements: string[];
   requiredSkills: string[];

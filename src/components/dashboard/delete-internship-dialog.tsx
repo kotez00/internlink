@@ -1,3 +1,4 @@
+
 'use client';
 
 import {
@@ -37,7 +38,7 @@ export function DeleteInternshipDialog({ internshipId, internshipTitle }: Delete
       await deleteDocumentNonBlocking(docRef);
       toast({
         variant: "success",
-        title: "Internship Deleted",
+        title: "Posting Deleted",
         description: `"${internshipTitle}" has been successfully deleted.`,
       });
       router.push('/dashboard/internships');
@@ -57,7 +58,7 @@ export function DeleteInternshipDialog({ internshipId, internshipTitle }: Delete
       <AlertDialogTrigger asChild>
         <Button variant="destructive" className="w-full">
             <Trash2 className="mr-2 h-4 w-4" />
-            Delete Internship
+            Delete Posting
         </Button>
       </AlertDialogTrigger>
       <AlertDialogContent>
@@ -65,7 +66,7 @@ export function DeleteInternshipDialog({ internshipId, internshipTitle }: Delete
           <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
           <AlertDialogDescription>
             This action cannot be undone. This will permanently delete the
-            internship posting for "{internshipTitle}".
+            posting for "{internshipTitle}".
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

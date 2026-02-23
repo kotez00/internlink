@@ -1,9 +1,9 @@
 
 'use server';
 /**
- * @fileOverview A Genkit flow for parsing an internship posting from a PDF.
+ * @fileOverview A Genkit flow for parsing an internship or attachment posting from a PDF.
  *
- * - parseInternshipPdf - A function that extracts internship details from a PDF file.
+ * - parseInternshipPdf - A function that extracts internship or attachment details from a PDF file.
  * - ParseInternshipPdfInput - The input type for the parseInternshipPdf function.
  * - ParseInternshipPdfOutput - The return type for the parseInternshipPdf function.
  */
@@ -15,14 +15,14 @@ const ParseInternshipPdfInputSchema = z.object({
   pdfDataUri: z
     .string()
     .describe(
-      "A PDF file of an internship posting, as a data URI that must include a MIME type and use Base64 encoding. Expected format: 'data:application/pdf;base64,<encoded_data>'."
+      "A PDF file of an internship or attachment posting, as a data URI that must include a MIME type and use Base64 encoding. Expected format: 'data:application/pdf;base64,<encoded_data>'."
     ),
 });
 export type ParseInternshipPdfInput = z.infer<typeof ParseInternshipPdfInputSchema>;
 
 const ParseInternshipPdfOutputSchema = z.object({
     title: z.string().describe("The title of the internship position."),
-    employmentType: z.enum(['Full-time', 'Part-time', 'Contract', 'Internship']).describe("The type of employment."),
+    employmentType: z.enum(['Full-time', 'Part-time', 'Contract', 'Internship', 'Attachment']).describe("The type of employment."),
     description: z.string().describe("A comprehensive description of the internship."),
     responsibilities: z.array(z.string()).optional().describe("A list of key duties and tasks."),
     requirements: z.array(z.string()).describe("A list of specific qualifications and skills required."),
@@ -54,7 +54,7 @@ Analyze the following document:
 
 Extract the following details:
 - title: The job title.
-- employmentType: The type of employment (must be one of 'Full-time', 'Part-time', 'Contract', 'Internship').
+- employmentType: The type of employment (must be one of 'Full-time', 'Part-time', 'Contract', 'Internship', 'Attachment').
 - description: The overall summary of the internship.
 - responsibilities: A list of the key duties and tasks.
 - requirements: The qualifications and prerequisites. This should be a list of strings.

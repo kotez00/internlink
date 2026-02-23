@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useForm } from 'react-hook-form';
@@ -183,7 +184,7 @@ export function CompanySignupForm() {
       <CardHeader className="space-y-2 text-center">
         <Logo className="justify-center" imageClassName="h-16" />
         <CardTitle className="text-2xl font-headline">Create a Company Account</CardTitle>
-        <CardDescription>Start hiring top talent and interns for your team.</CardDescription>
+        <CardDescription>Start hiring top talent, interns, and attachees for your team.</CardDescription>
       </CardHeader>
       <CardContent>
         <Form {...form}>

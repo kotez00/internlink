@@ -1,3 +1,4 @@
+
 'use client';
 
 import Link from 'next/link';
@@ -27,7 +28,7 @@ import { useRouter } from 'next/navigation';
 
 const studentNavItems = [
   { name: 'Dashboard', href: '/dashboard', icon: Home },
-  { name: 'Internships', href: '/dashboard/internships', icon: Briefcase },
+  { name: 'Opportunities', href: '/dashboard/internships', icon: Briefcase },
   { name: 'Applications', href: '/dashboard/applications', icon: FileText },
   { name: 'Notifications', href: '/dashboard/notifications', icon: Bell },
   { name: 'Profile', href: '/dashboard/profile', icon: UserIcon },
@@ -35,7 +36,7 @@ const studentNavItems = [
 
 const companyNavItems = [
   { name: 'Dashboard', href: '/dashboard', icon: Home },
-  { name: 'Internships', href: '/dashboard/internships', icon: Briefcase },
+  { name: 'My Postings', href: '/dashboard/internships', icon: Briefcase },
   { name: 'Applicants', href: '/dashboard/applicants', icon: Users },
   { name: 'Notifications', href: '/dashboard/notifications', icon: Bell },
   { name: 'Company Profile', href: '/dashboard/profile', icon: Building },
@@ -97,7 +98,8 @@ export function SidebarNav({ user }: { user: User }) {
               href={item.href}
               className={cn(
                 'flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-all hover:text-primary',
-                pathname === item.href && 'bg-muted text-primary'
+                pathname.startsWith(item.href) && item.href !== '/dashboard' && 'bg-muted text-primary',
+                pathname === item.href && item.href === '/dashboard' && 'bg-muted text-primary'
               )}
             >
               <item.icon className="h-4 w-4" />
@@ -139,7 +141,7 @@ export function SidebarNav({ user }: { user: User }) {
           </SheetContent>
         </Sheet>
         <div className='flex-1'>
-          <h1 className="font-semibold text-lg">{navItems.find((item) => item.href === pathname)?.name}</h1>
+          <h1 className="font-semibold text-lg">{navItems.find((item) => pathname.startsWith(item.href))?.name}</h1>
         </div>
       </header>
     </>

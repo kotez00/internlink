@@ -1,3 +1,4 @@
+
 'use client';
 import { useUser, useDoc, useFirestore } from "@/firebase";
 import { redirect, useParams } from "next/navigation";
@@ -36,16 +37,16 @@ export default function EditInternshipPage() {
             <div className="container mx-auto p-4">
                  <Alert variant="destructive">
                     <AlertTriangle className="h-4 w-4" />
-                    <AlertTitle>Error Loading Internship for Editing</AlertTitle>
+                    <AlertTitle>Error Loading Posting for Editing</AlertTitle>
                     <AlertDescription>
-                        We couldn't load the internship you are trying to edit. It might have been deleted, or there could be a permission issue.
+                        We couldn't load the posting you are trying to edit. It might have been deleted, or there could be a permission issue.
                         {internshipError && (
                             <pre className="mt-4 whitespace-pre-wrap rounded-md bg-muted p-4 font-mono text-xs">
                                 {internshipError.message}
                             </pre>
                         )}
                          <Button asChild variant="outline" className="mt-4">
-                            <Link href="/dashboard/internships">Back to Internships</Link>
+                            <Link href="/dashboard/internships">Back to Opportunities</Link>
                         </Button>
                     </AlertDescription>
                 </Alert>
@@ -62,8 +63,8 @@ export default function EditInternshipPage() {
         <div className="space-y-6">
             <Card>
                 <CardHeader>
-                    <CardTitle className="font-headline text-3xl">Edit Internship</CardTitle>
-                    <CardDescription>Update the details for your internship posting.</CardDescription>
+                    <CardTitle className="font-headline text-3xl">Edit Opportunity</CardTitle>
+                    <CardDescription>Update the details for your posting.</CardDescription>
                 </CardHeader>
                 <CardContent>
                     <InternshipForm internship={internship}/>

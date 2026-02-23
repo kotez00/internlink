@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useSearchParams } from 'next/navigation';
@@ -103,7 +104,7 @@ export default function InternshipsPage() {
     return (
       <div className="flex h-full items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin" />
-        <p className="ml-4">Loading internships...</p>
+        <p className="ml-4">Loading opportunities...</p>
       </div>
     );
   }
@@ -124,7 +125,7 @@ export default function InternshipsPage() {
       <div className="space-y-6">
         <div className="space-y-4">
             <h1 className="font-headline text-3xl font-bold tracking-tight">
-            Available Internships
+            Available Opportunities
             </h1>
             <div className="p-4 border rounded-lg bg-card space-y-4">
                 <form onSubmit={handleSearchSubmit} className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
@@ -163,7 +164,7 @@ export default function InternshipsPage() {
         </div>
         {filteredInternships?.length === 0 && (
             <div className="text-center text-muted-foreground col-span-full mt-8 rounded-lg border border-dashed py-12">
-                <h2 className="text-xl font-semibold">No Internships Found</h2>
+                <h2 className="text-xl font-semibold">No Opportunities Found</h2>
                 <p>Try adjusting your search filters to find more opportunities.</p>
             </div>
         )}
@@ -177,11 +178,11 @@ export default function InternshipsPage() {
     return (
       <div className="space-y-6">
          <div className="flex items-center justify-between">
-            <h1 className="font-headline text-3xl font-bold tracking-tight">Your Internships</h1>
+            <h1 className="font-headline text-3xl font-bold tracking-tight">Your Postings</h1>
             <Button asChild>
                 <Link href="/dashboard/internships/new">
                     <PlusCircle className="mr-2 h-4 w-4" />
-                    Post Internship
+                    Post Opportunity
                 </Link>
             </Button>
         </div>
@@ -196,8 +197,8 @@ export default function InternshipsPage() {
             ))
           ) : (
             <div className="text-center text-muted-foreground col-span-full mt-8 rounded-lg border border-dashed py-12">
-              <h2 className="text-xl font-semibold">No Internships Posted</h2>
-              <p>You haven't posted any internships yet. Click "Post Internship" to get started.</p>
+              <h2 className="text-xl font-semibold">No Opportunities Posted</h2>
+              <p>You haven't posted any opportunities yet. Click "Post Opportunity" to get started.</p>
             </div>
           )}
         </div>
@@ -207,7 +208,7 @@ export default function InternshipsPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="font-headline text-3xl font-bold tracking-tight">All Internships</h1>
+      <h1 className="font-headline text-3xl font-bold tracking-tight">All Opportunities</h1>
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
         {internships?.map((internship) => (
           <InternshipCard

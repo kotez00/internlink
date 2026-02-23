@@ -1,3 +1,4 @@
+
 'use client';
 import { useUser, useCollection, useDoc } from '@/firebase';
 import { redirect } from 'next/navigation';
@@ -118,7 +119,7 @@ export default function DashboardPage() {
         {userProfile.role === 'company' && (
           <>
             <StatCard 
-              title="Internships Posted" 
+              title="Open Postings" 
               value={companyPostings?.length ?? 0}
               icon={Briefcase}
               isLoading={isLoadingCompanyPostings}
@@ -197,7 +198,7 @@ export default function DashboardPage() {
       {userProfile.role === 'student' && (
         <Card>
           <CardHeader>
-            <CardTitle>Ready to find your dream internship?</CardTitle>
+            <CardTitle>Ready to find your dream internship or attachment?</CardTitle>
             <CardDescription>
               Your next career move is just a click away. Browse hundreds of opportunities from top companies.
             </CardDescription>
@@ -205,7 +206,7 @@ export default function DashboardPage() {
           <CardContent>
             <Button asChild className="group">
               <Link href="/dashboard/internships">
-                Browse Internships
+                Browse Opportunities
                 <Briefcase className="ml-2 h-4 w-4"/>
               </Link>
             </Button>
@@ -218,13 +219,13 @@ export default function DashboardPage() {
           <CardHeader>
             <CardTitle>Find the perfect talent for your team.</CardTitle>
             <CardDescription>
-              Manage your company profile, post new internships, and review applications from top students.
+              Manage your company profile, post new opportunities, and review applications from top students.
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col sm:flex-row gap-4">
              <Button asChild className="group">
               <Link href="/dashboard/internships">
-                Manage Internships
+                Manage Postings
                 <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform" />
               </Link>
             </Button>

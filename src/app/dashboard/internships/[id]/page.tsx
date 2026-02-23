@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useUser, useDoc, useFirestore } from '@/firebase';
@@ -36,7 +37,7 @@ export default function InternshipDetailPage() {
     return (
       <div className="flex h-full items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin" />
-        <p className="ml-4">Loading internship details...</p>
+        <p className="ml-4">Loading opportunity details...</p>
       </div>
     );
   }
@@ -46,16 +47,16 @@ export default function InternshipDetailPage() {
         <div className="container mx-auto p-4">
              <Alert variant="destructive">
                 <AlertTriangle className="h-4 w-4" />
-                <AlertTitle>Error Loading Internship</AlertTitle>
+                <AlertTitle>Error Loading Opportunity</AlertTitle>
                 <AlertDescription>
-                    We couldn't load the details for this internship. It might have been deleted, or there could be a permission issue.
+                    We couldn't load the details for this opportunity. It might have been deleted, or there could be a permission issue.
                     {internshipError && (
                         <pre className="mt-4 whitespace-pre-wrap rounded-md bg-muted p-4 font-mono text-xs">
                             {internshipError.message}
                         </pre>
                     )}
                      <Button asChild variant="outline" className="mt-4">
-                        <Link href="/dashboard/internships">Back to Internships</Link>
+                        <Link href="/dashboard/internships">Back to Opportunities</Link>
                     </Button>
                 </AlertDescription>
             </Alert>
@@ -109,7 +110,7 @@ export default function InternshipDetailPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle className="font-headline">Internship Description</CardTitle>
+            <CardTitle className="font-headline">Description</CardTitle>
           </CardHeader>
           <CardContent>
             <p className="whitespace-pre-wrap">{internship.description}</p>
@@ -188,7 +189,7 @@ export default function InternshipDetailPage() {
               </Button>
               <Button asChild size="lg" variant="secondary" className="w-full">
                 <Link href={`/dashboard/internships/${internship.id}/edit`}>
-                  Edit Internship
+                  Edit Posting
                 </Link>
               </Button>
               <DeleteInternshipDialog internshipId={internship.id} internshipTitle={internship.title} />

@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useForm } from 'react-hook-form';
@@ -164,7 +165,7 @@ export function InternshipForm({ internship }: InternshipFormProps) {
       toast({
         variant: 'destructive',
         title: 'Authentication Error',
-        description: 'You must be logged in to post an internship.',
+        description: 'You must be logged in to post an opportunity.',
       });
       return;
     }
@@ -203,8 +204,8 @@ export function InternshipForm({ internship }: InternshipFormProps) {
 
         toast({
           variant: 'success',
-          title: internship ? 'Internship Updated' : 'Internship Posted',
-          description: 'Your internship listing has been saved.',
+          title: internship ? 'Posting Updated' : 'Posting Saved',
+          description: 'Your posting has been saved.',
         });
         router.push('/dashboard/internships');
 
@@ -243,7 +244,7 @@ export function InternshipForm({ internship }: InternshipFormProps) {
           <CardHeader>
               <CardTitle className="font-headline">Autofill with AI</CardTitle>
               <CardDescription>
-                  Have an internship description as a PDF? Upload it and let AI fill out the form for you.
+                  Have an internship or attachment description as a PDF? Upload it and let AI fill out the form for you.
               </CardDescription>
           </CardHeader>
           <CardContent>
@@ -282,9 +283,9 @@ export function InternshipForm({ internship }: InternshipFormProps) {
             name="title"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Internship Title</FormLabel>
+                <FormLabel>Posting Title</FormLabel>
                 <FormControl>
-                  <Input placeholder="e.g. Frontend Developer Intern" {...field} />
+                  <Input placeholder="e.g. Frontend Developer Intern or IT Attachment" {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -304,6 +305,7 @@ export function InternshipForm({ internship }: InternshipFormProps) {
                       </FormControl>
                       <SelectContent>
                           <SelectItem value="Internship">Internship</SelectItem>
+                          <SelectItem value="Attachment">Attachment</SelectItem>
                           <SelectItem value="Full-time">Full-time</SelectItem>
                           <SelectItem value="Part-time">Part-time</SelectItem>
                           <SelectItem value="Contract">Contract</SelectItem>
@@ -463,7 +465,7 @@ export function InternshipForm({ internship }: InternshipFormProps) {
             render={({ field }) => (
               <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
                 <div className="space-y-0.5">
-                  <FormLabel className="text-base">Paid Internship</FormLabel>
+                  <FormLabel className="text-base">Paid Position</FormLabel>
                   <FormDescription>
                     Is this a paid position?
                   </FormDescription>
@@ -489,7 +491,7 @@ export function InternshipForm({ internship }: InternshipFormProps) {
                       <Input placeholder="e.g. KES 30,000/month stipend" {...field} />
                       </FormControl>
                       <FormDescription>
-                      Provide details about the payment or range for this internship.
+                      Provide details about the payment or range for this position.
                       </FormDescription>
                       <FormMessage />
                   </FormItem>
@@ -499,7 +501,7 @@ export function InternshipForm({ internship }: InternshipFormProps) {
 
 
           <Button type="submit" size="lg" disabled={isSubmitting}>
-              {isSubmitting ? 'Saving...' : (internship ? 'Save Changes' : 'Post Internship')}
+              {isSubmitting ? 'Saving...' : (internship ? 'Save Changes' : 'Post Opportunity')}
           </Button>
         </form>
       </Form>

@@ -1,3 +1,4 @@
+
 'use client';
 
 import Image from 'next/image';
@@ -70,7 +71,7 @@ export default function Home() {
                     Find Your Future, Today.
                   </h1>
                   <p className="max-w-[600px] text-muted-foreground md:text-xl">
-                    InternLink connects ambitious students with innovative companies for meaningful internship experiences. Launch your career with us.
+                    InternLink connects ambitious students with innovative companies for meaningful internship and attachment experiences. Launch your career with us.
                   </p>
                 </div>
                 <div className="flex flex-col gap-2 min-[400px]:flex-row">
@@ -82,7 +83,7 @@ export default function Home() {
                   </Button>
                   <Button asChild size="lg" variant="secondary">
                     <Link href="/dashboard/internships">
-                      Browse Internships
+                      Browse Opportunities
                     </Link>
                   </Button>
                 </div>
