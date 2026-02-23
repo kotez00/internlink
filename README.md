@@ -51,3 +51,4 @@ InternLink is a comprehensive platform designed to connect students with interns
 *   **Advanced Social Features:** There are no features for students or companies to network, connect, or interact outside of the application process.
 *   **Limited Authentication Providers:** While the UI shows buttons for Google and Microsoft, only email/password login is fully implemented across the board. Google sign-in is functional for initial signup but not for subsequent logins in the main login form.
 # internlink
+# internlink
