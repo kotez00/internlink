@@ -6,6 +6,18 @@ import { FirebaseClientProvider } from '@/firebase';
 export const metadata: Metadata = {
   title: 'InternLink',
   description: 'Connect students with their dream internships.',
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: 'default',
+    title: 'InternLink',
+  },
+};
+
+export const viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  maximumScale: 1,
+  userScalable: false,
 };
 
 export default function RootLayout({

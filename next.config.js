@@ -1,5 +1,6 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  output: process.env.IS_MOBILE === 'true' ? 'export' : undefined,
   /* config options here */
   typescript: {
     ignoreBuildErrors: true,
@@ -8,6 +9,7 @@ const nextConfig = {
     ignoreDuringBuilds: true,
   },
   images: {
+    unoptimized: process.env.IS_MOBILE === 'true',
     remotePatterns: [
       {
         protocol: 'https',
