@@ -13,10 +13,10 @@ export default function AdminLoginPage() {
   const isLoading = isUserLoading || (user && isAdminLoading);
 
   useEffect(() => {
-    if (!isLoading) {
-      if (user && isAdmin) {
+    if (!isLoading && user) {
+      if (isAdmin) {
         redirect('/dashboard/admin');
-      } else if (user && !isAdmin) {
+      } else {
         // A non-admin user landed on the admin login page.
         // Send them to their regular dashboard.
         redirect('/dashboard');
@@ -24,8 +24,9 @@ export default function AdminLoginPage() {
     }
   }, [isLoading, user, isAdmin]);
 
-  if (isLoading || (user && !isAdmin)) {
-    // Show loader if we are checking auth/admin status, or if a user is logged in (while we redirect).
+  // If we are loading, or if there is a user (which means the useEffect will trigger a redirect),
+  // show a loader.
+  if (isLoading || user) {
     return (
       <div className="flex h-screen w-full items-center justify-center bg-background">
         <Loader2 className="h-8 w-8 animate-spin" />
@@ -33,15 +34,7 @@ export default function AdminLoginPage() {
     );
   }
   
-  if (user && isAdmin) {
-    redirect('/dashboard/admin');
-    return (
-      <div className="flex h-screen w-full items-center justify-center bg-background">
-        <Loader2 className="h-8 w-8 animate-spin" />
-      </div>
-    );
-  }
-
+  // If not loading and no user, we can safely show the login form.
   return (
     <div className="relative flex min-h-screen items-center justify-center p-4">
       <Image
