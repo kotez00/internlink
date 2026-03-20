@@ -20,6 +20,7 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/
 import { StudentProfile, type Education, type Experience } from '@/lib/types';
 import { PlusCircle, Trash2, X, UploadCloud, FileText, BrainCircuit, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { isValidSafeUrl } from '@/lib/utils';
 import React, { useState, useRef, useImperativeHandle, forwardRef, useEffect } from 'react';
 import { doc, setDoc, type Firestore } from 'firebase/firestore';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
@@ -492,9 +493,9 @@ export const StudentProfileForm = forwardRef<StudentProfileFormHandle, StudentPr
                                 <UploadCloud className="mr-2 h-4 w-4"/>
                                 {isResumeUploading ? 'Uploading...' : 'Upload PDF'}
                             </Button>
-                            {field.value && 
+                            {isValidSafeUrl(field.value) &&
                               <Button asChild variant="secondary">
-                                  <Link href={field.value} target="_blank" rel="noopener noreferrer">
+                                  <Link href={field.value!} target="_blank" rel="noopener noreferrer">
                                     <FileText className="mr-2 h-4 w-4"/>
                                     View CV
                                   </Link>

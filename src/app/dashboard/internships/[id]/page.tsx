@@ -13,6 +13,7 @@ import { ApplyButton } from '@/components/dashboard/apply-button';
 import { doc } from 'firebase/firestore';
 import Link from 'next/link';
 import { format, isValid } from 'date-fns';
+import { isValidSafeUrl } from '@/lib/utils';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { useMemo, useRef, useState } from 'react';
 import { DeleteInternshipDialog } from '@/components/dashboard/delete-internship-dialog';
@@ -206,7 +207,11 @@ export default function InternshipDetailPage() {
               <CardTitle className="font-headline text-center">{internship.companyName || 'A Company'}</CardTitle>
               <div className="flex flex-wrap justify-center gap-x-4 gap-y-2 text-sm text-muted-foreground">
                   {internship.companyIndustry && <span className="flex items-center gap-1"><Building className="h-4 w-4" /> {internship.companyIndustry}</span>}
-                  {internship.companyWebsiteUrl && <a href={internship.companyWebsiteUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 hover:text-primary"><Globe className="h-4 w-4" /> Website</a>}
+                  {isValidSafeUrl(internship.companyWebsiteUrl) && (
+                    <a href={internship.companyWebsiteUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 hover:text-primary">
+                      <Globe className="h-4 w-4" /> Website
+                    </a>
+                  )}
               </div>
             </CardHeader>
             {internship.companyDescription && 

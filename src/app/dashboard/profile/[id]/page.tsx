@@ -9,6 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Briefcase, GraduationCap, Linkedin, Github, Globe, Mail, MapPin, Phone, Loader2, AlertTriangle, Download } from 'lucide-react';
 import Link from 'next/link';
+import { isValidSafeUrl } from '@/lib/utils';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { useMemo, useRef, useState } from 'react';
@@ -173,9 +174,9 @@ export default function StudentProfileViewPage() {
                 <div className="mt-8 flex flex-wrap justify-center gap-4 text-muted-foreground sm:justify-start">
                     {studentUser.email && <Link href={`mailto:${studentUser.email}`} className="flex items-center gap-2 hover:text-primary"><Mail className="h-4 w-4" /> Email</Link>}
                     {studentProfile.contactNumber && <span className="flex items-center gap-2"><Phone className="h-4 w-4" /> {studentProfile.contactNumber}</span>}
-                    {studentProfile.linkedinProfileUrl && <Link href={studentProfile.linkedinProfileUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 hover:text-primary"><Linkedin className="h-4 w-4" /> LinkedIn</Link>}
-                    {studentProfile.githubProfileUrl && <Link href={studentProfile.githubProfileUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 hover:text-primary"><Github className="h-4 w-4" /> GitHub</Link>}
-                    {studentProfile.portfolioUrl && <Link href={studentProfile.portfolioUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 hover:text-primary"><Globe className="h-4 w-4" /> Portfolio</Link>}
+                    {isValidSafeUrl(studentProfile.linkedinProfileUrl) && <Link href={studentProfile.linkedinProfileUrl!} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 hover:text-primary"><Linkedin className="h-4 w-4" /> LinkedIn</Link>}
+                    {isValidSafeUrl(studentProfile.githubProfileUrl) && <Link href={studentProfile.githubProfileUrl!} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 hover:text-primary"><Github className="h-4 w-4" /> GitHub</Link>}
+                    {isValidSafeUrl(studentProfile.portfolioUrl) && <Link href={studentProfile.portfolioUrl!} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 hover:text-primary"><Globe className="h-4 w-4" /> Portfolio</Link>}
                 </div>
 
                 <div className="mt-8 space-y-8">
