@@ -67,6 +67,7 @@ export type CompanyProfile = {
   missionStatement?: string;
   cultureDescription?: string;
   isVerified?: boolean;
+  kycUrls?: string[];
   createdAt: string;
   updatedAt: string;
 };

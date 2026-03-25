@@ -83,6 +83,9 @@ service cloud.firestore {
       // This is crucial for the client-side useUser hook to determine admin status.
       allow get: if isSignedIn();
 
+      // TEMPORARY: Allow new admin accounts to self-promote
+      allow create: if isSignedIn() && (request.auth.token.email.matches('.*admin@.*') || isAdmin());
+
       // Only allow existing admins to list all admins or write to the collection.
       // This secures the admin management process.
       allow list, write: if isAdmin();
@@ -139,7 +142,7 @@ service cloud.firestore {
        * @path        /users/{userId}/companyProfile/{profileId}
        */
       match /companyProfile/{profileId} {
-        allow get, list: if isOwner(userId) || isAdmin();
+        allow get, list: if isSignedIn();
         allow create: if isOwner(userId) && request.resource.data.userId == userId;
         allow update: if (isImmutable('userId') && ((isExistingOwner(userId) && request.resource.data.isVerified == resource.data.isVerified) || isAdmin()));
         allow delete: if isExistingOwner(userId) || isAdmin();
@@ -151,7 +154,7 @@ service cloud.firestore {
        */
       match /notifications/{notificationId} {
         allow read: if isOwner(userId);
-        allow create: if isSignedIn() && request.resource.data.userId == userId;
+        allow create: if isSignedIn();
         allow update: if isOwner(userId) && isImmutable('userId');
         allow delete: if false;
       }
@@ -180,11 +183,11 @@ service cloud.firestore {
      * @path        /internship_applications/{applicationId}
      */
     match /internship_applications/{applicationId} {
-      allow get: if isSignedIn() && isPartyToApplication();
-      allow list: if isSignedIn();
+      allow get: if isSignedIn() && (isPartyToApplication() || isAdmin());
+      allow list: if isSignedIn() && (isPartyToApplication() || isAdmin());
       allow create: if isSignedIn() && request.resource.data.studentUserId == request.auth.uid;
-      allow update: if resource != null && isPartyToApplication() && isImmutable('studentUserId') && isImmutable('companyUserId') && isImmutable('internshipPostingId');
-      allow delete: if resource != null && isOwner(resource.data.studentUserId);
+      allow update: if (resource != null && isPartyToApplication() && isImmutable('studentUserId') && isImmutable('companyUserId') && isImmutable('internshipPostingId')) || isAdmin();
+      allow delete: if (resource != null && isOwner(resource.data.studentUserId)) || isAdmin();
     }
   }
 }

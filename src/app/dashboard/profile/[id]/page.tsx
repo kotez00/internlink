@@ -7,11 +7,11 @@ import { StudentProfile, User as AppUser, Education, Experience } from '@/lib/ty
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Briefcase, GraduationCap, Linkedin, Github, Globe, Mail, MapPin, Phone, Loader2, AlertTriangle, Download } from 'lucide-react';
+import { Briefcase, GraduationCap, Linkedin, Github, Globe, Mail, MapPin, Phone, Loader2, AlertTriangle, Download, FileText } from 'lucide-react';
 import Link from 'next/link';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState, useEffect } from 'react';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 import { useToast } from '@/hooks/use-toast';
@@ -59,6 +59,8 @@ export default function StudentProfileViewPage() {
     const { toast } = useToast();
     const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
     const profileRef = useRef<HTMLDivElement>(null);
+    const [mounted, setMounted] = useState(false);
+    useEffect(() => setMounted(true), []);
 
 
     const studentUserRef = useMemo(() => (firestore && studentId ? doc(firestore, 'users', studentId) : null), [firestore, studentId]);
@@ -106,7 +108,7 @@ export default function StudentProfileViewPage() {
         }
     };
 
-    if (isLoading) {
+    if (!mounted || isLoading) {
         return <div className="flex h-full items-center justify-center"><Loader2 className="h-8 w-8 animate-spin" /></div>;
     }
 
@@ -141,12 +143,19 @@ export default function StudentProfileViewPage() {
 
     return (
         <div className="container mx-auto max-w-4xl space-y-8 p-4">
-            <div id="pdf-download-button-container" className="flex justify-end">
+            <div id="pdf-download-button-container" className="flex justify-end gap-2">
+                {studentProfile.resumeUrl && (
+                    <Button asChild variant="outline">
+                        <Link href={studentProfile.resumeUrl} target="_blank" rel="noopener noreferrer">
+                            <FileText className="mr-2 h-4 w-4" /> View Resume
+                        </Link>
+                    </Button>
+                )}
                 <Button onClick={handleDownloadPdf} disabled={isGeneratingPdf}>
                     {isGeneratingPdf ? (
                         <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Generating...</>
                     ) : (
-                        <><Download className="mr-2 h-4 w-4" /> Download as PDF</>
+                        <><Download className="mr-2 h-4 w-4" /> Download Profile as PDF</>
                     )}
                 </Button>
             </div>

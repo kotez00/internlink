@@ -20,14 +20,18 @@ export default function ReportsPage() {
 
   // Queries for stats
   const companyPostingsQuery = useMemo(() => {
-      if (!firestore || !user || userProfile?.role !== 'company') return null;
-      return query(collection(firestore, 'internship_postings'), where('companyProfileId', '==', user.uid));
+      if (!firestore || !user || (userProfile?.role !== 'company' && userProfile?.role !== 'admin')) return null;
+      // If admin, we could potentially show all postings, but for now we stick to the company-centric view or adjust the logic.
+      // For a true admin view, the query should be different.
+      const baseQuery = collection(firestore, 'internship_postings');
+      return userProfile?.role === 'company' ? query(baseQuery, where('companyProfileId', '==', user.uid)) : baseQuery;
   }, [firestore, user, userProfile]);
   const { data: companyPostings, isLoading: isLoadingCompanyPostings } = useCollection<InternshipPosting>(companyPostingsQuery);
 
   const companyApplicationsQuery = useMemo(() => {
-      if (!firestore || !user || userProfile?.role !== 'company') return null;
-      return query(collection(firestore, 'internship_applications'), where('companyUserId', '==', user.uid));
+      if (!firestore || !user || (userProfile?.role !== 'company' && userProfile?.role !== 'admin')) return null;
+      const baseQuery = collection(firestore, 'internship_applications');
+      return userProfile?.role === 'company' ? query(baseQuery, where('companyUserId', '==', user.uid)) : baseQuery;
   }, [firestore, user, userProfile]);
   const { data: companyApplications, isLoading: isLoadingCompanyApps } = useCollection<InternshipApplication>(companyApplicationsQuery);
 
@@ -74,13 +78,13 @@ export default function ReportsPage() {
       return null;
   }
   
-  if (!userProfile || userProfile.role !== 'company') {
+  if (!userProfile || (userProfile.role !== 'company' && userProfile.role !== 'admin')) {
       return (
         <Card className="w-full max-w-lg mx-auto mt-8">
             <CardHeader>
                 <CardTitle>Access Denied</CardTitle>
                 <CardDescription>
-                    This page is for company accounts only. Your current profile does not have the required permissions.
+                    This page is for company and admin accounts only. Your current profile does not have the required permissions.
                 </CardDescription>
             </CardHeader>
             <CardContent>

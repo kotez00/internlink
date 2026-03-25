@@ -26,7 +26,7 @@ import { Progress } from '@/components/ui/progress';
 import type { User as AuthUser } from 'firebase/auth';
 import type { FirebaseStorage } from 'firebase/storage';
 import Image from 'next/image';
-import { BrainCircuit, Loader2 } from 'lucide-react';
+import { BrainCircuit, Loader2, X, FileText } from 'lucide-react';
 import { parseCompanyProfile } from '@/ai/flows/parse-company-profile-flow';
 
 const profileSchema = z.object({
@@ -42,6 +42,7 @@ const profileSchema = z.object({
   contactEmail: z.string().email().optional().or(z.literal('')),
   contactPhone: z.string().optional(),
   foundedDate: z.string().optional(),
+  kycUrls: z.array(z.string()).optional(),
 });
 
 export type CompanyProfileFormHandle = {
@@ -61,7 +62,11 @@ export const CompanyProfileForm = forwardRef<CompanyProfileFormHandle, CompanyPr
   const { uploadFile, isUploading, progress } = useFileUpload(user, storage);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
   const [isParsing, setIsParsing] = useState(false);
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
   const autofillFileInputRef = useRef<HTMLInputElement>(null);
+  const kycFileInputRef = useRef<HTMLInputElement>(null);
+  const { uploadFile: uploadKycFile, isUploading: isUploadingKyc, progress: kycProgress } = useFileUpload(user, storage);
   
   const form = useForm<z.infer<typeof profileSchema>>({
     resolver: zodResolver(profileSchema),
@@ -78,6 +83,7 @@ export const CompanyProfileForm = forwardRef<CompanyProfileFormHandle, CompanyPr
       contactEmail: profile.contactEmail || '',
       contactPhone: profile.contactPhone || '',
       foundedDate: profile.foundedDate || '',
+      kycUrls: profile.kycUrls || [],
     },
   });
 
@@ -189,6 +195,36 @@ export const CompanyProfileForm = forwardRef<CompanyProfileFormHandle, CompanyPr
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
     }
+  };
+  
+  const handleKycUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file || !user) return;
+    
+    const path = `kyc-documents/${user.uid}/${Date.now()}-${file.name}`;
+    const newUrl = await uploadKycFile(file, path, { 
+        acceptedTypes: ['application/pdf', 'image/jpeg', 'image/png'],
+        typeErrorMsg: 'Please upload a PDF or Image (JPG/PNG).'
+    });
+
+    if (newUrl) {
+      const currentKycUrls = form.getValues('kycUrls') || [];
+      form.setValue('kycUrls', [...currentKycUrls, newUrl], { shouldValidate: true });
+      toast({
+          variant: 'success',
+          title: 'Document Uploaded',
+          description: 'Your KYC document has been uploaded successfully.'
+      });
+    }
+
+    if (kycFileInputRef.current) {
+        kycFileInputRef.current.value = '';
+    }
+  };
+
+  const removeKycUrl = (index: number) => {
+      const current = form.getValues('kycUrls') || [];
+      form.setValue('kycUrls', current.filter((_, i) => i !== index), { shouldValidate: true });
   };
 
   async function onSubmit(values: z.infer<typeof profileSchema>) {
@@ -479,6 +515,72 @@ export const CompanyProfileForm = forwardRef<CompanyProfileFormHandle, CompanyPr
                         </FormItem>
                     )}
                 />
+            </CardContent>
+        </Card>
+
+        <Card>
+            <CardHeader>
+                <CardTitle className="font-headline">KYC Verification</CardTitle>
+                <CardDescription>
+                    Upload business registration documents, KRA PIN, or identity documents for verification.
+                    Documents must be in PDF or Image format.
+                </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+                <div className="flex flex-col gap-4">
+                    {!mounted ? (
+                        <div className="flex justify-center p-4">
+                            <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+                        </div>
+                    ) : (
+                        <>
+                            <Input
+                                type="file"
+                                accept="application/pdf,image/*"
+                                ref={kycFileInputRef}
+                                className="hidden"
+                                onChange={handleKycUpload}
+                                disabled={isUploadingKyc}
+                            />
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => kycFileInputRef.current?.click()}
+                                disabled={isUploadingKyc}
+                            >
+                                {isUploadingKyc ? (
+                                    <>
+                                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                        Uploading ({kycProgress}%)...
+                                    </>
+                                ) : (
+                                    'Upload KYC Document'
+                                )}
+                            </Button>
+                            
+                            <div className="space-y-2">
+                                {(form.watch('kycUrls') || []).map((url, index) => (
+                                    <div key={index} className="flex items-center justify-between p-2 border rounded-md bg-muted/50">
+                                        <div className="flex items-center gap-2 overflow-hidden">
+                                             <span className="text-sm truncate max-w-[200px]">Document {index + 1}</span>
+                                             <Button asChild variant="link" size="sm" className="h-auto p-0 text-xs">
+                                                 <a href={url} target="_blank" rel="noopener noreferrer">View</a>
+                                             </Button>
+                                        </div>
+                                        <Button type="button" variant="ghost" size="sm" onClick={() => removeKycUrl(index)} className="h-8 w-8 p-0 text-destructive">
+                                            <X className="h-4 w-4" />
+                                        </Button>
+                                    </div>
+                                ))}
+                                {(form.watch('kycUrls') || []).length === 0 && (
+                                    <p className="text-sm text-muted-foreground italic text-center py-4 border rounded-md border-dashed">
+                                        No documents uploaded yet.
+                                    </p>
+                                )}
+                            </div>
+                        </>
+                    )}
+                </div>
             </CardContent>
         </Card>
       </form>

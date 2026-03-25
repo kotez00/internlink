@@ -34,7 +34,7 @@ import { Badge } from "@/components/ui/badge"
 import { MoreHorizontal, Loader2, User as UserIcon, Building, Shield, XCircle, CheckCircle } from "lucide-react"
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card"
 import { useCollection, useDoc, useFirestore, updateDocumentNonBlocking } from "@/firebase"
-import { collection, doc, deleteDoc, updateDoc } from "firebase/firestore"
+import { collection, doc, deleteDoc, updateDoc, writeBatch } from "firebase/firestore"
 import { User, CompanyProfile } from "@/lib/types"
 import { useMemo, useState } from "react";
 import { useToast } from "@/hooks/use-toast";
@@ -53,9 +53,30 @@ function UserTableRow({ user }: { user: User }) {
 
     const handleChangeRole = async (newRole: 'student' | 'company' | 'admin') => {
         if (!firestore || user.role === newRole) return;
-        const docRef = doc(firestore, 'users', user.id);
+        const userDocRef = doc(firestore, 'users', user.id);
+        const adminDocRef = doc(firestore, 'admins', user.id);
+
         try {
-            await updateDoc(docRef, { role: newRole });
+            const batch = writeBatch(firestore);
+            
+            // 1. Update the user's role in their profile
+            batch.update(userDocRef, { role: newRole });
+
+            // 2. Sync with the 'admins' collection
+            if (newRole === 'admin') {
+                // Grant admin access
+                batch.set(adminDocRef, { 
+                    userId: user.id, 
+                    email: user.email,
+                    assignedAt: new Date().toISOString() 
+                });
+            } else if (user.role === 'admin') {
+                // Revoke admin access
+                batch.delete(adminDocRef);
+            }
+
+            await batch.commit();
+
             toast({
                 variant: 'success',
                 title: 'Role Updated',

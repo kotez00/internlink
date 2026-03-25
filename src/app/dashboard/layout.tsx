@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useEffect } from 'react';
+import { useMemo, useEffect, useState } from 'react';
 import { redirect } from 'next/navigation';
 import { SidebarNav } from '@/components/dashboard/sidebar-nav';
 import { useUser } from '@/firebase';
@@ -12,8 +12,10 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   const { user, userProfile, isUserLoading, isProfileLoading, profileError } = useUser();
+  const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
+    setMounted(true);
     if (!isUserLoading && !user) {
       redirect('/login');
     }
@@ -34,10 +36,16 @@ export default function DashboardLayout({
     return null;
   }, [user, userProfile]);
 
+  if (!mounted) {
+    // Return an empty shell with the background color to match the layout perfectly during hydration.
+    // This avoids all structural mismatches (like <a> or <img> gaps).
+    return <div className="min-h-screen bg-background" />;
+  }
+
   if (isLoading || !user) {
     return (
       <div className="flex h-screen items-center justify-center">
-        <Logo imageClassName="h-16" />
+        <img src="/assets/internlink_transparent.png" alt="Logo" className="h-16 w-auto animate-pulse" />
         <p className="ml-4 animate-pulse">Loading dashboard...</p>
       </div>
     );

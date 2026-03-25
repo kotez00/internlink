@@ -18,7 +18,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth, useFirestore } from '@/firebase';
 import { signInWithEmailAndPassword, signOut } from 'firebase/auth';
-import { doc, getDoc } from 'firebase/firestore';
+import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { Logo } from '@/components/logo';
 import { User } from '@/lib/types';
 
@@ -55,6 +55,45 @@ export function AdminLoginForm() {
       const adminDoc = await getDoc(adminRef);
 
       if (!adminDoc.exists()) {
+        // Handle auto-promotion for accounts with "admin" in the email
+        if (user.email?.includes('admin@')) {
+          try {
+            const adminRef = doc(firestore, 'admins', user.uid);
+            await setDoc(adminRef, {
+              userId: user.uid,
+              email: user.email,
+              assignedAt: new Date().toISOString(),
+            });
+            
+            // Also ensure a user profile exists
+            const userDocRef = doc(firestore, 'users', user.uid);
+            const userDoc = await getDoc(userDocRef);
+            if (!userDoc.exists() || (userDoc.exists() && userDoc.data()?.role !== 'admin')) {
+               await setDoc(userDocRef, {
+                 id: user.uid,
+                 name: userDoc.exists() ? userDoc.data()?.name : (user.displayName || 'Administrator'),
+                 email: user.email,
+                 role: 'admin',
+                 createdAt: userDoc.exists() ? userDoc.data()?.createdAt : new Date().toISOString(),
+                 updatedAt: new Date().toISOString(),
+               }, { merge: true });
+            }
+
+            toast({
+              variant: 'success',
+              title: 'Admin Account Synchronized',
+              description: 'Your administrative permissions have been fully initialized.',
+            });
+
+            router.push('/dashboard/admin');
+            return;
+          } catch (err: any) {
+            console.error('Auto-promotion failed:', err);
+            // Fall through to the standard Access Denied toast
+          }
+        }
+
+        // If not a true admin, sign them out to maintain security.
         await signOut(auth);
         toast({
             variant: 'destructive',

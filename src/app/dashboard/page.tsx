@@ -8,7 +8,7 @@ import { ArrowRight, Briefcase, Building, FileText, Users, Loader2 } from 'lucid
 import { doc, collection, query, where } from 'firebase/firestore';
 import { StudentProfile, CompanyProfile, InternshipApplication, InternshipPosting } from '@/lib/types';
 import { StatCard } from '@/components/dashboard/stat-card';
-import { useMemo } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useFirestore } from '@/firebase';
 
 export default function DashboardPage() {
@@ -42,11 +42,18 @@ export default function DashboardPage() {
   }, [firestore, user, userProfile]);
   const { data: companyApplications, isLoading: isLoadingCompanyApps } = useCollection<InternshipApplication>(companyApplicationsQuery);
 
-  const isLoading = isUserLoading || isProfileLoading || isStudentProfileLoading || isCompanyProfileLoading || isLoadingStudentApps || isLoadingCompanyPostings || isLoadingCompanyApps;
-  
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
 
-  if (isLoading) {
-    return <div className="flex h-full items-center justify-center"><Loader2 className="animate-spin" /></div>;
+  const isLoading = isUserLoading || isProfileLoading || isStudentProfileLoading || isCompanyProfileLoading || isLoadingStudentApps || isLoadingCompanyPostings || isLoadingCompanyApps;
+
+  if (!mounted || isLoading) {
+    return (
+      <div className="flex h-full items-center justify-center">
+        <Loader2 className="animate-spin" />
+        <span className="ml-2 text-muted-foreground">Loading dashboard...</span>
+      </div>
+    );
   }
   
   if (!user) {

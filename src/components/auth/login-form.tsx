@@ -81,7 +81,22 @@ export function LoginForm() {
       });
 
       if (userProfile.role === 'admin') {
-        router.push('/dashboard/admin');
+        // Verify if they are actually in the admins collection
+        const adminDocRef = doc(firestore, 'admins', user.uid);
+        const adminDoc = await getDoc(adminDocRef);
+        
+        if (adminDoc.exists()) {
+          router.push('/dashboard/admin');
+        } else {
+          // If they have the role but no admin doc, it's an incomplete admin setup.
+          // Let them log in to the regular dashboard, but warn them.
+          toast({
+            variant: 'warning',
+            title: 'Admin Setup Incomplete',
+            description: 'You have the admin role, but your administrative permissions are not fully configured. Please contact the system owner.',
+          });
+          router.push('/dashboard');
+        }
       } else {
         router.push('/dashboard');
       }

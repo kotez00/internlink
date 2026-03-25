@@ -3,18 +3,19 @@
 
 import { useUser, useDoc, useFirestore } from '@/firebase';
 import { redirect, useParams } from 'next/navigation';
-import { InternshipPosting } from '@/lib/types';
+import { InternshipPosting, CompanyProfile } from '@/lib/types';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { MapPin, Briefcase, Clock, Building, Globe, Loader2, Users, DollarSign, Calendar, AlertTriangle, ArrowRight, Download } from 'lucide-react';
+import { MapPin, Briefcase, Clock, Building, Globe, Loader2, Users, DollarSign, Calendar, AlertTriangle, ArrowRight, Download, CheckCircle2 } from 'lucide-react';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { SmartMatchCard } from '@/components/dashboard/smart-match-card';
 import { ApplyButton } from '@/components/dashboard/apply-button';
 import { doc } from 'firebase/firestore';
 import Link from 'next/link';
+import { Badge } from '@/components/ui/badge';
 import { format, isValid } from 'date-fns';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState, useEffect } from 'react';
 import { DeleteInternshipDialog } from '@/components/dashboard/delete-internship-dialog';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
@@ -30,7 +31,7 @@ export default function InternshipDetailPage() {
   const id = params.id as string;
   
   const internshipRef = useMemo(
-      () => (id ? doc(firestore, 'internship_postings', id) : null),
+      () => (id && firestore ? doc(firestore as any, 'internship_postings', id) : null),
       [firestore, id]
   );
   
@@ -39,6 +40,11 @@ export default function InternshipDetailPage() {
   const { toast } = useToast();
   const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
   const pdfRef = useRef<HTMLDivElement>(null);
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+
+  const companyProfileRef = useMemo(() => (firestore && internship?.companyProfileId ? doc(firestore, 'users', internship.companyProfileId, 'companyProfile', internship.companyProfileId) : null), [firestore, internship?.companyProfileId]);
+  const { data: companyProfile } = useDoc<CompanyProfile>(companyProfileRef);
 
   const handleDownloadPdf = async () => {
     const input = pdfRef.current;
@@ -80,7 +86,7 @@ export default function InternshipDetailPage() {
 
   const isLoading = isUserLoading || isProfileLoading || isInternshipLoading;
 
-  if (isLoading) {
+  if (!mounted || isLoading) {
     return (
       <div className="flex h-full items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin" />
@@ -118,13 +124,13 @@ export default function InternshipDetailPage() {
 
   const isCompanyOwner = userProfile?.role === 'company' && user.uid === internship.companyProfileId;
   
-  const requirementsList = Array.isArray(internship.requirements) 
+  const requirementsList = (Array.isArray(internship.requirements) 
     ? internship.requirements 
-    : (internship.requirements || '').split('\n').filter(r => r.trim() !== '');
+    : ((internship.requirements as any) || '').split('\n').filter((r: string) => r.trim() !== '')) as string[];
 
-  const responsibilitiesList = Array.isArray(internship.responsibilities) 
+  const responsibilitiesList = (Array.isArray(internship.responsibilities) 
     ? internship.responsibilities 
-    : (internship.responsibilities || '').split('\n').filter(r => r.trim() !== '');
+    : ((internship.responsibilities as any) || '').split('\n').filter((r: string) => r.trim() !== '')) as string[];
   
   const applicationDeadline = new Date(internship.applicationDeadline);
   const startDate = new Date(internship.startDate);
@@ -134,7 +140,14 @@ export default function InternshipDetailPage() {
     <div className="grid md:grid-cols-3 gap-8">
       <div className="md:col-span-2 space-y-6">
         <div className="space-y-2">
-            <h1 className="font-headline text-4xl font-bold">{internship.title}</h1>
+            <div className="flex items-center gap-2">
+                <h1 className="font-headline text-4xl font-bold">{internship.title}</h1>
+                {companyProfile?.isVerified && (
+                     <Badge className="bg-green-100 text-green-800 hover:bg-green-100 border-green-200">
+                        <CheckCircle2 className="mr-1 h-3 w-3" /> Verified
+                    </Badge>
+                )}
+            </div>
             <p className="text-xl text-muted-foreground">{internship.companyName || 'A Company'}</p>
         </div>
         
@@ -203,7 +216,10 @@ export default function InternshipDetailPage() {
                 height={80}
                 className="rounded-full border p-1 object-cover h-20 w-20"
               />
-              <CardTitle className="font-headline text-center">{internship.companyName || 'A Company'}</CardTitle>
+              <CardTitle className="font-headline text-center flex items-center justify-center gap-2">
+                  {internship.companyName || 'A Company'}
+                  {companyProfile?.isVerified && <CheckCircle2 className="h-4 w-4 text-green-600" />}
+              </CardTitle>
               <div className="flex flex-wrap justify-center gap-x-4 gap-y-2 text-sm text-muted-foreground">
                   {internship.companyIndustry && <span className="flex items-center gap-1"><Building className="h-4 w-4" /> {internship.companyIndustry}</span>}
                   {internship.companyWebsiteUrl && <a href={internship.companyWebsiteUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 hover:text-primary"><Globe className="h-4 w-4" /> Website</a>}

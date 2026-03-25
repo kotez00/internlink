@@ -333,10 +333,34 @@ export const StudentProfileForm = forwardRef<StudentProfileFormHandle, StudentPr
 
     const profileRef = doc(firestore, 'users', user.uid, 'studentProfile', user.uid);
     try {
-        await setDoc(profileRef, {
+        // Sanitize arrays to ensure they are plain objects and don't contain extra RHF metadata or complex types
+        const sanitizedEducation = values.education.map(edu => ({
+            institutionName: edu.institutionName || '',
+            degree: edu.degree || '',
+            fieldOfStudy: edu.fieldOfStudy || '',
+            startDate: edu.startDate || '',
+            endDate: edu.endDate || '',
+            description: edu.description || '',
+            gpa: typeof edu.gpa === 'number' ? edu.gpa : null,
+        }));
+
+        const sanitizedExperience = values.experience.map(exp => ({
+            title: exp.title || '',
+            companyName: exp.companyName || '',
+            location: exp.location || '',
+            startDate: exp.startDate || '',
+            endDate: exp.endDate || '',
+            description: exp.description || '',
+        }));
+
+        const sanitizedValues = {
             ...values,
+            education: sanitizedEducation,
+            experience: sanitizedExperience,
             updatedAt: new Date().toISOString(),
-            }, { merge: true });
+        };
+
+        await setDoc(profileRef, sanitizedValues, { merge: true });
 
         toast({
             variant: 'success',

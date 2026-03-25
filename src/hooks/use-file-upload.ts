@@ -32,8 +32,8 @@ export function useFileUpload(user: AuthUser | null, storage: FirebaseStorage | 
     const { 
         acceptedTypes = ['image/jpeg', 'image/png', 'image/gif'], 
         typeErrorMsg = 'Please select a valid image file (JPG, PNG, GIF).',
-        maxSize = 5 * 1024 * 1024, // 5MB
-        sizeErrorMsg = 'File size cannot exceed 5MB.'
+        maxSize = 10 * 1024 * 1024, // 10MB
+        sizeErrorMsg = 'File size cannot exceed 10MB.'
     } = options || {};
 
     // File type validation
@@ -70,7 +70,7 @@ export function useFileUpload(user: AuthUser | null, storage: FirebaseStorage | 
           setProgress(currentProgress);
         },
         (error) => {
-          console.error("Upload error:", error);
+          console.error("[STORAGE DEBUG] Upload error at path:", path, error);
           setError(error);
           setIsUploading(false);
           toast({ variant: 'destructive', title: 'Upload Failed', description: error.message });
